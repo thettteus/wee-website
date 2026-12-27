@@ -1,0 +1,4 @@
+# Steps can read and write files inside this folder only, and can run awk and no other command.
+workspaceRoot: ${WEE_WORKSPACE_ROOT:-.}
+terminal:
+  allow: [awk]

@@ -1,0 +1,65 @@
+id: bug-report
+version: 1.0.0
+inputs:
+  - name: message
+    default: message.txt
+    description: What the customer wrote
+  - name: log
+    default: server.log.txt
+    description: The server's log of that day
+
+nodes:
+  - id: read-message
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:message}" }
+  - id: read-log
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:log}" }
+
+  # Finding the errors is a job for a command, so no AI step reads the whole log.
+  - id: pick-errors
+    tool:
+      toolName: terminal
+      input:
+        command: awk
+        args:
+          - |-
+            BEGIN {
+              rows = split(ARGV[1], row, /\r?\n/)
+              for (i = 1; i <= rows; i++) if (row[i] ~ / ERROR /) print row[i]
+            }
+          - "${read-log.content}"
+
+  - id: get-the-story
+    worker: get-the-story@1.0.0
+  - id: match-the-log
+    worker: match-the-log@1.0.0
+  - id: write-issue
+    worker: write-issue@1.0.0
+
+  # Writing a file waits for a person. "Request changes" sends the note back to write-issue.
+  - id: save-issue
+    revise: write-issue
+    tool:
+      toolName: filesystem
+      input: { op: write, path: issue.md, content: "${write-issue.issue}" }
+
+edges:
+  - { from: read-log, to: pick-errors }
+  # The command waits for a person, so the rest starts after it.
+  - { from: pick-errors, to: read-message }
+  # These two run at the same time.
+  - { from: read-message, to: get-the-story }
+  - { from: read-message, to: match-the-log }
+  - { from: pick-errors, to: match-the-log }
+  - { from: get-the-story, to: write-issue }
+  - { from: match-the-log, to: write-issue }
+  - { from: write-issue, to: save-issue }
+
+budget:
+  maxCostUsd: 0.05
+  maxTokens: 15000
+  maxDurationMs: 120000
+  maxRetriesPerNode: 2

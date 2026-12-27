@@ -1,0 +1,307 @@
+/* The review takes the first row, over the other two. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  & > article:not(.review) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  & :global(.figure) {
+    margin-top: 24px;
+  }
+}
+
+.review {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 28px;
+  padding: var(--nest);
+
+  & > div {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 0 12px var(--in);
+  }
+
+  & ul {
+    display: grid;
+    flex: 1;
+    margin: 18px -8px 0 -12px;
+    font: 400 14px/1.35 var(--ui);
+  }
+
+  & li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  & button {
+    display: grid;
+    grid-template-columns: 58px 6.4rem minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    min-height: 46px;
+    padding: 6px 12px;
+    color: var(--color-text-muted);
+    text-align: left;
+    transition: color 140ms ease;
+  }
+
+  & button b {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+  & button:hover {
+    color: var(--color-text);
+  }
+
+  & button[aria-pressed='true'] {
+    color: var(--color-text);
+
+    & b {
+      font-weight: 700;
+    }
+  }
+}
+
+.what {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.review figcaption > span {
+  justify-items: end;
+}
+
+/* One bar for each line of the log. An error stands taller. */
+.log {
+  display: flex;
+  align-items: end;
+  height: 94px;
+  margin-top: 8px;
+
+  & i {
+    flex: 1;
+    height: 26px;
+    border-inline: 2px solid transparent;
+    border-radius: 6px;
+    background-clip: padding-box;
+    transition: height 260ms var(--ease);
+  }
+
+  & i[data-error='true'] {
+    height: 48px;
+    background-color: var(--color-border-strong);
+  }
+
+  & i[data-mark='fail'] {
+    height: 74px;
+    background-color: var(--chart-fail);
+  }
+
+  & i[data-here='true'] {
+    height: 88px;
+  }
+
+  & i[data-here='true'][data-mark=''] {
+    background-color: var(--color-text);
+  }
+}
+
+.line {
+  margin: 12px 0 18px;
+  color: var(--color-text-muted);
+  font: 400 13px/1.6 var(--mono);
+  word-break: break-all;
+
+  & b {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+}
+
+/* What came out, as the file that waits to be saved. */
+.cards > :not(.review) > figure {
+  margin: auto calc(-1 * var(--in)) calc(-1 * var(--in));
+  font: 400 15px/1.45 var(--ui);
+
+  & > ul {
+    padding: 14px var(--in) 18px;
+    color: var(--color-text-muted);
+  }
+
+  & > p {
+    padding: 14px var(--in) 0;
+  }
+
+  & > p + ul {
+    padding-top: 4px;
+  }
+
+  & p,
+  & b {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  & li {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    margin-inline: -10px;
+    padding: 2px 10px;
+  }
+
+  & [data-kind] > b {
+    color: var(--dot);
+  }
+
+  & [data-here='true'] {
+    color: var(--color-text);
+  }
+}
+
+.prompt {
+  margin: 22px 0 6px;
+  font: 600 12.5px/20px var(--mono);
+}
+
+/* As git draws them, a dot for each commit. */
+.commits {
+  margin-bottom: 24px;
+  font: 400 12.5px/25px var(--mono);
+
+  & li {
+    --dot: var(--color-border-strong);
+
+    position: relative;
+    margin-inline: -10px;
+    padding: 0 10px 0 34px;
+  }
+
+  & li::before,
+  & li::after {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 15px;
+    width: 2px;
+    background: var(--color-border);
+    content: '';
+  }
+
+  & li:first-child::before {
+    top: 12px;
+  }
+
+  & li:last-child::before {
+    bottom: 12px;
+  }
+
+  & li::after {
+    top: 7px;
+    bottom: auto;
+    left: 10px;
+    width: 12px;
+    height: 12px;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    background: var(--dot);
+    outline: 0 solid var(--dot);
+  }
+
+  & i {
+    color: var(--code-number);
+    font-style: normal;
+  }
+
+  & b {
+    color: var(--dot);
+    font-weight: 600;
+  }
+
+  & del {
+    color: var(--color-text-subtle);
+  }
+
+  & del b {
+    color: inherit;
+    font-weight: 400;
+  }
+
+  & li:has(del) i {
+    color: var(--color-text-subtle);
+  }
+}
+
+.cards [data-kind='feat'] {
+  --dot: light-dark(#0a7552, #5cd6aa);
+}
+
+.cards [data-kind='fix'] {
+  --dot: light-dark(#2457d6, #9dbbff);
+}
+
+/* A commit and the sentence it became. */
+.cards [data-kind] {
+  border-radius: 7px;
+  transition:
+    background-color 260ms ease,
+    opacity 260ms ease,
+    color 260ms ease;
+}
+
+.cards [data-kind][data-here='true'] {
+  background-color: color-mix(in srgb, var(--color-text) 7%, transparent);
+}
+
+@media (hover: hover) {
+  .cards article:has([data-kind][data-here]:hover) :is([data-here='false'], [data-kind='']) {
+    opacity: 0.4;
+  }
+}
+
+.more {
+  max-width: 66em;
+  margin-top: 26px;
+  color: var(--color-text-muted);
+}
+
+@media (width < 68rem) {
+  .cards,
+  .review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .review > div {
+    padding: 14px var(--in) 0;
+  }
+
+  .review ul {
+    margin-inline: -12px;
+  }
+
+  .review button {
+    grid-template-columns: 58px minmax(0, 1fr);
+    row-gap: 1px;
+
+    & span {
+      grid-column: 2;
+    }
+  }
+
+  .review figcaption > span {
+    justify-items: start;
+  }
+
+  .log i {
+    border-inline-width: 1px;
+  }
+}

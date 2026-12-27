@@ -1,0 +1,69 @@
+id: pull-request
+version: 2.0.0
+inputs:
+  - name: change
+    default: refunds.diff
+    description: The change to review, as a diff file
+  - name: codeRules
+    default: code-rules.md
+    description: Your team's rules for the code, one on each line
+  - name: checklist
+    default: checklist.md
+    description: What a pull request must come with, one thing on each line
+
+nodes:
+  - id: read-change
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:change}" }
+  - id: read-code-rules
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:codeRules}" }
+  - id: read-checklist
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:checklist}" }
+
+  - id: check-lines
+    worker: check-lines@1.0.0
+  - id: find-gaps
+    worker: find-gaps@1.0.0
+  - id: write-review
+    worker: write-review@2.0.0
+
+  # Writing a file waits for a person. "Request changes" sends the note back to write-review.
+  - id: save-review
+    revise: write-review
+    tool:
+      toolName: filesystem
+      input: { op: write, path: pull-request-review.md, content: "${write-review.review}" }
+  - id: save-all-clear
+    tool:
+      toolName: filesystem
+      input:
+        op: write
+        path: pull-request-review.md
+        content: "Ready to merge. No line breaks our rules, and nothing they ask for is missing.\n"
+
+edges:
+  # These two run at the same time, and each one sees only its own rules.
+  - { from: read-change, to: check-lines }
+  - { from: read-code-rules, to: check-lines }
+  - { from: read-change, to: find-gaps }
+  - { from: read-checklist, to: find-gaps }
+  - { from: check-lines, to: write-review }
+  - { from: find-gaps, to: write-review }
+  # The review decides which of the two files is saved. The other step is skipped.
+  - from: write-review
+    to: save-review
+    condition: { path: decision, op: eq, value: ask for changes }
+  - from: write-review
+    to: save-all-clear
+    condition: { path: decision, op: eq, value: ready to merge }
+
+budget:
+  maxCostUsd: 0.05
+  maxTokens: 30000
+  maxDurationMs: 180000
+  maxRetriesPerNode: 2

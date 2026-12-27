@@ -1,0 +1,42 @@
+id: write-notes
+version: 1.0.0
+description: Writes the release notes. After your feedback they can also be one short paragraph.
+objective: Put the sentences for one release together as its release notes.
+constraints:
+  - Use only the sentences you are given, word for word. Do not add your own.
+  - No exclamation marks and no closing line.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: Release notes that are ready to publish.
+  rules:
+    - form is "whole notes", unless reviewer feedback asks for something shorter. Then it is "short".
+    - |-
+      Whole notes are Markdown in this shape. Replace everything in angle brackets.
+
+      # Version <version>
+
+      ## New
+      - <sentence>
+
+      ## Fixed
+      - <sentence>
+    - Every sentence of new and fixed is there once, in the same order.
+    - 'When form is "short", notes is the title and only the New part.'
+  successCriteria:
+    - Every sentence is copied word for word.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [form, notes]
+    properties:
+      form: { enum: [whole notes, short] }
+      notes: { type: string, pattern: '^# Version ', maxLength: 2000 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 700

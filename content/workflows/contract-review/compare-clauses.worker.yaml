@@ -1,0 +1,47 @@
+id: compare-clauses
+version: 1.0.0
+description: Compares each matched clause with our term and lists every clause that breaks it, with the exact words.
+objective: Compare each clause that was matched with one of our terms, and list every clause that breaks our term.
+constraints:
+  - Use only the documents and the list of matches you are given. Never rely on what is usual in other contracts.
+  - A term matched with "none" is not yours to report. Another step does that.
+  - Copy every quote from the agreement character by character. Never shorten it with dots, correct it, or join two sentences.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: A complete list of the clauses that break our terms.
+  rules:
+    - Go through matches, first to last. Read that clause in the agreement and that term in ours. If they ask for different things, add one item to breaks.
+    - clause is the number of that clause. subject is the ourTerm it breaks.
+    - ourRule is our sentence on that subject, copied word for word from after the colon. Do not repeat the subject in it.
+    - quote is the sentence of the clause that breaks our term, copied exactly. One sentence, at most 110 characters.
+    - whyItMatters is exactly one sentence for the owner of a small workshop. It starts with "We would have" and says what our rule gives us, then "but this clause" and what the clause gives us, with both numbers.
+  successCriteria:
+    - Searching the agreement for any quote finds it.
+    - No clause that agrees with our terms is in the list.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [breaks]
+    properties:
+      breaks:
+        type: array
+        maxItems: 12
+        items:
+          type: object
+          additionalProperties: false
+          required: [clause, subject, quote, ourRule, whyItMatters]
+          properties:
+            clause: { type: integer, minimum: 1 }
+            subject: { type: string, maxLength: 40 }
+            quote: { type: string, minLength: 10, maxLength: 110 }
+            ourRule: { type: string, maxLength: 160 }
+            whyItMatters: { type: string, maxLength: 180 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 1500

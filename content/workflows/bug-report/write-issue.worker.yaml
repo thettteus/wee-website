@@ -1,0 +1,50 @@
+id: write-issue
+version: 1.0.0
+description: Writes the issue for the developer who will fix the bug. After your feedback it can also be a short one.
+objective: Turn what the customer saw and what the log says into an issue that a developer can start on.
+constraints:
+  - Use only the facts you are given. Do not guess a cause or a fix.
+  - Copy the line of the log exactly as it is.
+  - Short, plain sentences. No names of customers.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: An issue that a developer can start on without asking anything.
+  rules:
+    - form is "whole issue", unless reviewer feedback asks for something shorter. Then it is "short issue".
+    - |-
+      A whole issue is Markdown in this shape. Replace everything in angle brackets.
+
+      # <what goes wrong and when, in at most ten words>
+
+      ## Steps
+      1. <step>
+
+      ## Expected
+      <expected>
+
+      ## Happened
+      <happened> <worksWhen>
+
+      ## In the log, <times> times
+      `<line>`
+
+      Starts in <code>, <place>. Seen on <device>.
+    - When form is "short issue", issue is only the title, one sentence with what happened, and the line that begins with "Starts in".
+  successCriteria:
+    - Every fact is in the lists.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [form, issue]
+    properties:
+      form: { enum: [whole issue, short issue] }
+      issue: { type: string, pattern: '^# ', maxLength: 2500 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 700

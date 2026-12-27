@@ -1,0 +1,68 @@
+id: contract-review
+version: 1.0.0
+inputs:
+  - name: agreement
+    default: kestrel-agreement.md
+    description: The agreement to review, as a text or Markdown file
+  - name: ourTerms
+    default: our-terms.md
+    description: Your own terms, one rule per line
+
+nodes:
+  - id: read-agreement
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:agreement}" }
+  - id: read-our-terms
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:ourTerms}" }
+
+  - id: match-terms
+    worker: match-terms@1.0.0
+  - id: compare-clauses
+    worker: compare-clauses@1.0.0
+  - id: find-gaps
+    worker: find-gaps@1.0.0
+  - id: write-note
+    worker: write-note@1.0.0
+
+  # Writing a file waits for a person. "Request changes" sends the note back to write-note.
+  - id: save-review
+    revise: write-note
+    tool:
+      toolName: filesystem
+      input: { op: write, path: contract-review.md, content: "${write-note.note}" }
+  - id: save-all-clear
+    tool:
+      toolName: filesystem
+      input:
+        op: write
+        path: contract-review.md
+        content: "Nothing to change. No clause breaks our terms, and nothing we ask for is missing.\n"
+
+edges:
+  - { from: read-agreement, to: match-terms }
+  - { from: read-our-terms, to: match-terms }
+  # These two run at the same time.
+  - { from: match-terms, to: compare-clauses }
+  - { from: read-agreement, to: compare-clauses }
+  - { from: read-our-terms, to: compare-clauses }
+  - { from: match-terms, to: find-gaps }
+  - { from: read-our-terms, to: find-gaps }
+  - { from: match-terms, to: write-note }
+  - { from: compare-clauses, to: write-note }
+  - { from: find-gaps, to: write-note }
+  # The note decides which of the two files is saved. The other step is skipped.
+  - from: write-note
+    to: save-review
+    condition: { path: decision, op: eq, value: ask for changes }
+  - from: write-note
+    to: save-all-clear
+    condition: { path: decision, op: eq, value: nothing to change }
+
+budget:
+  maxCostUsd: 0.05
+  maxTokens: 30000
+  maxDurationMs: 180000
+  maxRetriesPerNode: 2

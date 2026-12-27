@@ -1,0 +1,81 @@
+{
+ "id": "release-notes",
+ "recorded": {
+  "run": "release-notes-20261224T154729-157a06",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-24"
+ },
+ "inputs": [
+  {
+   "name": "commits-2.4.txt",
+   "text": "9c41e07 feat(search): filter the results by price\n51b0c9a chore(deps): update eslint to 9.31\ne2f77d0 fix(cart): keep the cart after a login\n0a9d3c4 test(cart): cover an empty cart\nb7710fe feat(orders): download an invoice as a PDF\n6d02a15 fix(search): find names with accents\nf41c8e9 refactor(orders): split the order table\n38ce6b2 fix(checkout): show why a card was refused\nc90ab14 ci: run the tests on Node 24\n"
+  }
+ ],
+ "steps": [
+  {
+   "id": "read-commits",
+   "title": "Read commits",
+   "kind": "files",
+   "startMs": 0,
+   "endMs": 1
+  },
+  {
+   "id": "leave-out-chores",
+   "title": "Leave out chores",
+   "kind": "terminal",
+   "startMs": 1,
+   "endMs": 68,
+   "output": {
+    "stdout": "Version 2.4: 2 new, 3 fixed, 4 left out.\n\nNew, 2 in all\n1. filter the results by price (search)\n2. download an invoice as a PDF (orders)\n\nFixed, 3 in all\n1. keep the cart after a login (cart)\n2. find names with accents (search)\n3. show why a card was refused (checkout)\n\n"
+   }
+  },
+  {
+   "id": "say-it-plainly",
+   "title": "Say it plainly",
+   "kind": "ai",
+   "startMs": 68,
+   "endMs": 2423,
+   "output": {
+    "version": "2.4",
+    "new": [
+     "You can now filter the results by price (search).",
+     "You can now download an invoice as a PDF (orders)."
+    ],
+    "fixed": [
+     "The cart is kept after a login (cart).",
+     "Names with accents are found (search).",
+     "The reason for a card refusal is shown (checkout)."
+    ]
+   }
+  },
+  {
+   "id": "write-notes",
+   "title": "Write notes",
+   "kind": "ai",
+   "startMs": 2424,
+   "endMs": 4730,
+   "output": {
+    "form": "whole notes",
+    "notes": "# Version 2.4\n\n## New\n- You can now filter the results by price (search).\n- You can now download an invoice as a PDF (orders).\n\n## Fixed\n- The cart is kept after a login (cart).\n- Names with accents are found (search).\n- The reason for a card refusal is shown (checkout)."
+   }
+  },
+  {
+   "id": "save-notes",
+   "title": "Save notes",
+   "kind": "files",
+   "startMs": 4731,
+   "endMs": null
+  }
+ ],
+ "approval": {
+  "what": "notes-2.4.md",
+  "payload": "# Version 2.4\n\n## New\n- You can now filter the results by price (search).\n- You can now download an invoice as a PDF (orders).\n\n## Fixed\n- The cart is kept after a login (cart).\n- Names with accents are found (search).\n- The reason for a card refusal is shown (checkout)."
+ },
+ "revisions": [
+  {
+   "feedback": "Only what is new, please.",
+   "newPayload": "# Version 2.4\n\n## New\n- You can now filter the results by price (search).\n- You can now download an invoice as a PDF (orders).",
+   "ms": 1454
+  }
+ ]
+}

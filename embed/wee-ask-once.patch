@@ -1,0 +1,1398 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4743e24..59eb495 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -29,6 +29,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
+   to write, one change at a time or the whole file. A review then offers **Approve with my edits**, and the steps
+   after it read your text. The approval route takes the text as `edit`
+   ([ADR 0026](docs/adr/0026-approve-with-an-edit.md)).
++- Skip a question you already answered: **Don't ask again** in a review lets that step do the same thing in later
++  runs of the saved workflow. A file it writes may have another text; another file, command or address asks. The run
++  says that an earlier approval answered, and **Ask again** in the settings of the step takes it back. The approval
++  route takes `remember` ([ADR 0027](docs/adr/0027-approvals-that-stand.md)).
+ - A review shows a new file as it reads, with its Markdown rendered and its code in colors, beside the unified and
+   split diffs. The output of a step that wrote a file shows that file instead of the number of bytes.
+ - Each finding of a reviewing step shows the code it points at. Ask for a fix, dismiss it, or copy it. A dismissed
+diff --git a/core/engine/approval.go b/core/engine/approval.go
+index de9e1a6..248ad7f 100644
+--- a/core/engine/approval.go
++++ b/core/engine/approval.go
+@@ -71,6 +71,41 @@ func checkpointID(execID, nodeID, toolName string, mutation tool.Mutation, redac
+ 	})
+ }
+ 
++// Standing is an approval that also answers in later runs (ADR 0027): the run a
++// person gave it in, and when.
++type Standing struct {
++	ExecutionID string    `json:"executionId"`
++	ApprovedAt  time.Time `json:"approvedAt"`
++}
++
++// standingKey identifies what a standing approval covers: one node doing one
++// operation with one input. The text a write carries is left out, so a new text
++// for the same file is covered and another file is not.
++func standingKey(nodeID, toolName string, mutation tool.Mutation, redactedInput []byte) (string, error) {
++	var input map[string]json.RawMessage
++	if err := json.Unmarshal(redactedInput, &input); err != nil {
++		return "", err
++	}
++	delete(input, mutation.Text)
++	return canonical.Hash(map[string]any{
++		"nodeId":    nodeID,
++		"tool":      toolName,
++		"operation": mutation.Operation,
++		"input":     input,
++	})
++}
++
++// sentBack says whether a person refused or returned nodeID's proposal in this
++// run. Its next one comes back to them, whatever stands.
++func sentBack(approvals map[string]Approval, nodeID string) bool {
++	for _, a := range approvals {
++		if a.NodeID == nodeID && (a.Status == approvalRejected || a.Status == approvalChangesRequested) {
++			return true
++		}
++	}
++	return false
++}
++
+ // RevisionTarget names the Worker node that re-runs when a reviewer requests
+ // changes at nodeID's checkpoint (ADR 0019): the node's revise field, or else
+ // its only direct upstream Worker node. ok is false when there is none or more
+@@ -162,7 +197,8 @@ func stringPayload(payload map[string]any, key string) string {
+ // control plane and the SDK show it. Revise names the Worker node a change
+ // request re-runs (ADR 0019); it is empty when the checkpoint offers only
+ // approve and reject. Edit names the Worker node whose output holds the text
+-// this checkpoint writes, when a person may change it (ADR 0026).
++// this checkpoint writes, when a person may change it (ADR 0026). StandingKey is
++// what the approval would cover if it also answered in later runs (ADR 0027).
+ type Approval struct {
+ 	CheckpointID string         `json:"checkpointId"`
+ 	NodeID       string         `json:"nodeId"`
+@@ -173,6 +209,7 @@ type Approval struct {
+ 	Revise       string         `json:"revise,omitempty"`
+ 	RoundsLeft   int            `json:"roundsLeft"`
+ 	Edit         string         `json:"edit,omitempty"`
++	StandingKey  string         `json:"standingKey,omitempty"`
+ }
+ 
+ // DecideApproval records a decision on one approval checkpoint of a paused
+@@ -374,6 +411,7 @@ func Approvals(log *eventlog.Log, execID string) (map[string]Approval, error) {
+ 				Status:       approvalPending,
+ 				Mutation:     mapPayload(ev.Payload, "mutation"),
+ 				Input:        ev.Payload["input"],
++				StandingKey:  stringPayload(ev.Payload, "standingKey"),
+ 			}
+ 		case domain.ApprovalGranted, domain.ApprovalRejected, domain.ApprovalChangesRequested:
+ 			id := stringPayload(ev.Payload, "checkpointId")
+@@ -387,6 +425,10 @@ func Approvals(log *eventlog.Log, execID string) (map[string]Approval, error) {
+ 			switch ev.Type {
+ 			case domain.ApprovalGranted:
+ 				a.Status = approvalGranted
++				// Nobody was asked: the grant itself says what a standing approval covered.
++				if ev.Payload["standing"] != nil {
++					a.Mutation, a.Input = mapPayload(ev.Payload, "mutation"), ev.Payload["input"]
++				}
+ 				// An edited proposal is another checkpoint, granted by the same decision.
+ 				if edited := stringPayload(ev.Payload, "grants"); edited != "" {
+ 					out[edited] = Approval{CheckpointID: edited, NodeID: a.NodeID, Tool: a.Tool, Status: approvalGranted}
+diff --git a/core/engine/approval_test.go b/core/engine/approval_test.go
+index bee5790..05f2d9c 100644
+--- a/core/engine/approval_test.go
++++ b/core/engine/approval_test.go
+@@ -150,3 +150,71 @@ func TestUnattendedMutationOptInBypassesApproval(t *testing.T) {
+ 		t.Fatal("approval request emitted despite unattended opt-in")
+ 	}
+ }
++
++// TestAStandingApprovalCoversOneStepAndAnyTextItWrites is ADR 0027: the approval
++// a person let stand answers for the same step doing the same thing. Only the
++// text a write carries may differ.
++func TestAStandingApprovalCoversOneStepAndAnyTextItWrites(t *testing.T) {
++	s, log, root := approvalScheduler(t)
++	ctx := context.Background()
++	run := func(id string, change func(*domain.Node)) error {
++		t.Helper()
++		wf := writeWorkflow()
++		change(&wf.Nodes[0])
++		_, err := s.Run(ctx, wf, engine.RunOptions{ExecutionID: id})
++		return err
++	}
++	only := func(id string) engine.Approval {
++		t.Helper()
++		approvals, err := engine.Approvals(log, id)
++		if err != nil || len(approvals) != 1 {
++			t.Fatalf("%s: approvals = %+v, %v; want one", id, approvals, err)
++		}
++		for _, a := range approvals {
++			return a
++		}
++		return engine.Approval{}
++	}
++
++	if err := run("e1", func(*domain.Node) {}); !errors.Is(err, engine.ErrApprovalRequired) {
++		t.Fatalf("nothing stands yet: err = %v, want approval required", err)
++	}
++	stands := only("e1").StandingKey
++	if stands == "" {
++		t.Fatal("a request must say what a standing approval of it would cover")
++	}
++	given := engine.Standing{ExecutionID: "e1", ApprovedAt: time.Now().UTC()}
++	s.Standing = func(key string) (engine.Standing, bool) { return given, key == stands }
++
++	if err := run("e2", func(n *domain.Node) { n.Tool.Input["content"] = "another text" }); err != nil {
++		t.Fatalf("the same file with another text: %v", err)
++	}
++	if data, _ := os.ReadFile(filepath.Join(root, "out.txt")); string(data) != "another text" {
++		t.Fatalf("out.txt = %q", data)
++	}
++	if n := eventCount(t, log, "e2", domain.ApprovalRequested); n != 0 {
++		t.Fatalf("%d requests recorded, want none: nobody was asked", n)
++	}
++	a := only("e2")
++	if input, _ := a.Input.(map[string]any); a.Status != "granted" || a.Mutation["operation"] != "filesystem.write" || input["content"] != "another text" {
++		t.Fatalf("the record must hold what was written without asking: %+v", a)
++	}
++	events, _ := log.ReadAll("e2")
++	for _, ev := range events {
++		if ev.Type != domain.ApprovalGranted {
++			continue
++		}
++		if from, _ := ev.Payload["standing"].(map[string]any); from["executionId"] != "e1" {
++			t.Fatalf("the grant must name the run a person approved: %v", ev.Payload)
++		}
++	}
++
++	for name, change := range map[string]func(*domain.Node){
++		"another file": func(n *domain.Node) { n.Tool.Input["path"] = "other.txt" },
++		"another step": func(n *domain.Node) { n.ID = "write-again" },
++	} {
++		if err := run(name, change); !errors.Is(err, engine.ErrApprovalRequired) {
++			t.Errorf("%s: err = %v, want approval required", name, err)
++		}
++	}
++}
+diff --git a/core/engine/node.go b/core/engine/node.go
+index 23c8ec3..6d9a661 100644
+--- a/core/engine/node.go
++++ b/core/engine/node.go
+@@ -52,6 +52,9 @@ type NodeRequest struct {
+ 	// AllowUnattendedMutations is the explicit run-level opt-in that bypasses
+ 	// approval checkpoints for mutating tools.
+ 	AllowUnattendedMutations bool
++	// Standing is the Scheduler's lookup of approvals that also answer in this
++	// run (ADR 0027).
++	Standing func(key string) (Standing, bool)
+ }
+ 
+ // NodeResult is what a NodeExecutor returns for one node. Hash is filled in by
+@@ -190,6 +193,7 @@ func (s *Scheduler) executeNode(
+ 			ExecutionID:              execID,
+ 			Approvals:                approvals,
+ 			AllowUnattendedMutations: allowUnattendedMutations,
++			Standing:                 s.Standing,
+ 		}
+ 		if hasToolEmitter {
+ 			r, e = toolEmitter.ExecuteWithEmit(nodeCtx, req, func(t domain.EventType, payload map[string]any) {
+diff --git a/core/engine/revision_test.go b/core/engine/revision_test.go
+index 440a677..c8708ef 100644
+--- a/core/engine/revision_test.go
++++ b/core/engine/revision_test.go
+@@ -303,3 +303,26 @@ func TestOnlyAWholeWorkerOutputCanBeEdited(t *testing.T) {
+ 		t.Fatalf("a refused edit decided the checkpoint: %+v", approvals[id])
+ 	}
+ }
++
++// TestAStepSentBackAsksWhateverStands: once a person asked for changes in a run,
++// the new proposal comes back to them, even if they let the same step stand in
++// another run meanwhile (ADR 0027).
++func TestAStepSentBackAsksWhateverStands(t *testing.T) {
++	prov := &fakeProvider{outputs: []string{`{"score":1,"issues":[]}`, `{"content":"v1"}`, `{"content":"v2"}`}}
++	s, log, _ := reviseScheduler(t, prov)
++	ctx := context.Background()
++	if _, err := s.Run(ctx, reviseWorkflow(), engine.RunOptions{ExecutionID: "e1"}); !errors.Is(err, engine.ErrApprovalRequired) {
++		t.Fatalf("Run err = %v", err)
++	}
++	first, _ := lastCheckpoint(t, log, "e1")
++	decide(t, log, "e1", domain.ApprovalChangesRequested, map[string]any{
++		"checkpointId": first, "tool": "filesystem", "revise": "fixer", "round": 1, "feedback": "Write v2 instead.",
++	})
++	s.Standing = func(string) (engine.Standing, bool) { return engine.Standing{ExecutionID: "e0"}, true }
++	if _, err := s.ResumeFrom(ctx, "e1", "fixer"); !errors.Is(err, engine.ErrApprovalRequired) {
++		t.Fatalf("ResumeFrom err = %v, want the revised proposal to ask", err)
++	}
++	if second, requests := lastCheckpoint(t, log, "e1"); second == first || requests != 2 {
++		t.Fatalf("checkpoint %s after %d requests, want a second one", second, requests)
++	}
++}
+diff --git a/core/engine/scheduler.go b/core/engine/scheduler.go
+index 3a78e9f..5ca1ebb 100644
+--- a/core/engine/scheduler.go
++++ b/core/engine/scheduler.go
+@@ -138,6 +138,12 @@ type Scheduler struct {
+ 	log   *eventlog.Log
+ 	cache *cache.Cache
+ 	now   func() time.Time
++
++	// Standing finds the approval a person let stand for a mutation in an
++	// earlier run (ADR 0027). Nil asks every time. It is read when a node is
++	// about to act, so an approval taken back stops answering at once. Set it
++	// before the first run.
++	Standing func(key string) (Standing, bool)
+ }
+ 
+ // New builds a Scheduler over the given executor, artifact store, event log, and
+diff --git a/core/engine/tool_executor.go b/core/engine/tool_executor.go
+index 7265e9e..5c2be0e 100644
+--- a/core/engine/tool_executor.go
++++ b/core/engine/tool_executor.go
+@@ -153,13 +153,26 @@ func (e *ToolExecutor) checkApproval(req NodeRequest, t tool.Tool, inputBytes, r
+ 	case approvalPending:
+ 		return Fatal(approvalRequiredError{CheckpointID: id, NodeID: req.Node.ID, Tool: t.Name(), Mutation: mutation})
+ 	default: // first time here, or changes were requested and the proposal is unchanged
+-		emit(domain.ApprovalRequested, map[string]any{
++		key, err := standingKey(req.Node.ID, t.Name(), mutation, redactedInput)
++		if err != nil {
++			return Fatal(fmt.Errorf("engine: node %q: standing approval: %w", req.Node.ID, err))
++		}
++		payload := map[string]any{
+ 			"checkpointId": id,
+ 			"tool":         t.Name(),
+ 			"toolVersion":  t.Version(),
+ 			"mutation":     mutation,
+ 			"input":        json.RawMessage(redactedInput),
+-		})
++		}
++		if req.Standing != nil && !sentBack(req.Approvals, req.Node.ID) {
++			if from, ok := req.Standing(key); ok {
++				payload["status"], payload["standing"] = approvalGranted, from
++				emit(domain.ApprovalGranted, payload)
++				return nil
++			}
++		}
++		payload["standingKey"] = key
++		emit(domain.ApprovalRequested, payload)
+ 		return Fatal(approvalRequiredError{CheckpointID: id, NodeID: req.Node.ID, Tool: t.Name(), Mutation: mutation})
+ 	}
+ }
+diff --git a/core/server/controls.go b/core/server/controls.go
+index ba2d172..6fe9c7d 100644
+--- a/core/server/controls.go
++++ b/core/server/controls.go
+@@ -6,9 +6,11 @@ import (
+ 	"errors"
+ 	"fmt"
+ 	"io"
++	"maps"
+ 	"net/http"
+ 	"os"
+ 	"path/filepath"
++	"slices"
+ 	"strings"
+ 	"sync"
+ 	"time"
+@@ -192,12 +194,14 @@ const (
+ )
+ 
+ // decisionRequest is the optional body of an approval decision: the reason
+-// for a rejection, the feedback a change request needs, or the text a person
+-// changed before approving a write (ADR 0026).
++// for a rejection, the feedback a change request needs, the text a person
++// changed before approving a write (ADR 0026), or that an approval also answers
++// in later runs (ADR 0027).
+ type decisionRequest struct {
+ 	Feedback string  `json:"feedback,omitempty"`
+ 	Reason   string  `json:"reason,omitempty"`
+ 	Edit     *string `json:"edit,omitempty"`
++	Remember bool    `json:"remember,omitempty"`
+ }
+ 
+ func (s *Server) handleListApprovals(w http.ResponseWriter, r *http.Request) {
+@@ -250,6 +254,9 @@ func (s *Server) handleApprovalDecision(w http.ResponseWriter, r *http.Request,
+ 	case body.Edit != nil && decision != domain.ApprovalGranted:
+ 		http.Error(w, "only an approval can carry an edited text", http.StatusBadRequest)
+ 		return
++	case body.Remember && decision != domain.ApprovalGranted:
++		http.Error(w, "only an approval can answer in later runs", http.StatusBadRequest)
++		return
+ 	}
+ 
+ 	s.decisionMu.Lock()
+@@ -261,12 +268,18 @@ func (s *Server) handleApprovalDecision(w http.ResponseWriter, r *http.Request,
+ 	}
+ 	// Assemble before recording: a decision this server cannot resume (an SDK
+ 	// run has no run params here) must leave the checkpoint pending.
+-	asm, _, err := s.assemblyFor(id)
++	asm, rp, err := s.assemblyFor(id)
+ 	if err != nil {
+ 		s.writeAssemblyError(w, err)
+ 		return
+ 	}
+ 	checkpoint := r.PathValue("checkpoint")
++	if body.Remember {
++		if known, err := s.approvals(id); err != nil || known[checkpoint].StandingKey == "" {
++			http.Error(w, "only an approval of a saved workflow can answer in later runs; approve this one alone", http.StatusConflict)
++			return
++		}
++	}
+ 	var approval Approval
+ 	var appended bool
+ 	if body.Edit != nil {
+@@ -293,11 +306,76 @@ func (s *Server) handleApprovalDecision(w http.ResponseWriter, r *http.Request,
+ 			return asm.Scheduler.Resume(ctx, id)
+ 		})
+ 	}
++	if body.Remember {
++		if err := s.keepApproval(rp.Workflow, id, approval); err != nil {
++			http.Error(w, "The step was approved, but later runs will ask again: "+err.Error(), http.StatusInternalServerError)
++			return
++		}
++	}
+ 	writeJSON(w, status, approval)
+ }
+ 
++// approvals lists a run's checkpoints. Only those of a saved workflow say what
++// they would cover in later runs: nothing else has a place to keep it.
+ func (s *Server) approvals(execID string) (map[string]Approval, error) {
+-	return engine.Approvals(s.log, execID)
++	out, err := engine.Approvals(s.log, execID)
++	if err != nil {
++		return nil, err
++	}
++	rp, _ := s.readRunParams(execID) // an SDK run has none
++	if _, ok := s.savedWorkflow(rp.Workflow); !ok {
++		for id, a := range out {
++			a.StandingKey = ""
++			out[id] = a
++		}
++	}
++	return out, nil
++}
++
++// savedWorkflow returns the library entry whose workflow ref is, if any.
++func (s *Server) savedWorkflow(ref string) (LibraryEntry, bool) {
++	e, err := s.readLibraryEntry(filepath.Base(filepath.Dir(ref)))
++	return e, err == nil && e.Path == ref
++}
++
++// keepApproval lets an approval answer in later runs of its workflow (ADR 0027).
++func (s *Server) keepApproval(ref, execID string, a Approval) error {
++	s.libraryMu.Lock()
++	defer s.libraryMu.Unlock()
++	e, ok := s.savedWorkflow(ref)
++	if !ok {
++		return errUnknownWorkflow
++	}
++	if slices.ContainsFunc(e.Standing, func(st LibraryStanding) bool { return st.Key == a.StandingKey }) {
++		return nil
++	}
++	what := maps.Clone(a.Mutation)
++	delete(what, "diff")
++	e.Standing = append(e.Standing, LibraryStanding{
++		Key: a.StandingKey, NodeID: a.NodeID, Mutation: what,
++		Standing: engine.Standing{ExecutionID: execID, ApprovedAt: time.Now().UTC()},
++	})
++	return s.writeLibraryEntry(e)
++}
++
++// assembleRun assembles a run that the approvals kept with its workflow also
++// answer in (ADR 0027).
++func (s *Server) assembleRun(ref string, model *domain.ModelConfig) (*Assembly, error) {
++	asm, err := s.assemble(ref, model)
++	if err != nil {
++		return nil, err
++	}
++	asm.Scheduler.Standing = func(key string) (engine.Standing, bool) {
++		if e, ok := s.savedWorkflow(ref); ok {
++			for _, st := range e.Standing {
++				if st.Key == key {
++					return st.Standing, true
++				}
++			}
++		}
++		return engine.Standing{}, false
++	}
++	return asm, nil
+ }
+ 
+ // assemblyFor rebuilds the engine for a recorded execution from its persisted
+@@ -308,7 +386,7 @@ func (s *Server) assemblyFor(execID string) (*Assembly, runParams, error) {
+ 	if err != nil {
+ 		return nil, runParams{}, err
+ 	}
+-	asm, err := s.assemble(rp.Workflow, rp.Model)
++	asm, err := s.assembleRun(rp.Workflow, rp.Model)
+ 	if err != nil {
+ 		return nil, runParams{}, err
+ 	}
+diff --git a/core/server/library.go b/core/server/library.go
+index 1e2fb69..533572a 100644
+--- a/core/server/library.go
++++ b/core/server/library.go
+@@ -8,6 +8,7 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"regexp"
++	"slices"
+ 	"sort"
+ 	"strconv"
+ 	"strings"
+@@ -15,6 +16,7 @@ import (
+ 
+ 	"github.com/thettteus/workflow-execution-engine/core/canonical"
+ 	"github.com/thettteus/workflow-execution-engine/core/domain"
++	"github.com/thettteus/workflow-execution-engine/core/engine"
+ 	"github.com/thettteus/workflow-execution-engine/core/serialize"
+ 	"github.com/thettteus/workflow-execution-engine/core/validate"
+ )
+@@ -25,7 +27,8 @@ import (
+ //	workflows/<id>/workflow.yaml          current version, what POST /api/run loads
+ //	workflows/<id>/*.worker.yaml          Workers, versioned per file as before
+ //	workflows/<id>/versions/<hash>.yaml   every saved version, content-addressed
+-//	workflows/<id>/meta.json              display name and version history
++//	workflows/<id>/meta.json              display name, version history, and
++//	                                      the approvals that stand (ADR 0027)
+ //
+ // Every file is written temp-then-rename (NFR-CTRL-01). Executions live apart
+ // from the library, so deleting an entry never deletes a recorded run.
+@@ -61,6 +64,19 @@ type LibraryEntry struct {
+ 	UpdatedAt  time.Time        `json:"updatedAt"`
+ 	Versions   []LibraryVersion `json:"versions,omitempty"`
+ 	RunSetup   *LibraryRunSetup `json:"runSetup,omitempty"`
++	// Standing lists the approvals that also answer in later runs (ADR 0027).
++	// They are kept here and not in the workflow: a file that is shared or
++	// copied must not bring a permission along.
++	Standing []LibraryStanding `json:"standing,omitempty"`
++}
++
++// LibraryStanding is one approval a person let stand for a step. Mutation is
++// what they approved, without its diff.
++type LibraryStanding struct {
++	Key      string         `json:"key"`
++	NodeID   string         `json:"nodeId"`
++	Mutation map[string]any `json:"mutation,omitempty"`
++	engine.Standing
+ }
+ 
+ // LibraryRunSetup stores reusable, non-secret run inputs (REQ-INPUT-01).
+@@ -207,6 +223,10 @@ func (s *Server) saveLibraryVersion(e *LibraryEntry, wf domain.Workflow) error {
+ 			}
+ 			e.RunSetup.Inputs = inputs
+ 		}
++		// A step that takes the name of one that is gone must ask.
++		e.Standing = slices.DeleteFunc(e.Standing, func(st LibraryStanding) bool {
++			return !slices.ContainsFunc(wf.Nodes, func(n domain.Node) bool { return n.ID == st.NodeID })
++		})
+ 	}
+ 	e.WorkflowID = wf.ID
+ 	e.Version = wf.Version
+@@ -406,6 +426,25 @@ func (s *Server) handleLibraryRunSetup(w http.ResponseWriter, r *http.Request) {
+ 	writeJSON(w, http.StatusOK, e)
+ }
+ 
++// handleLibraryStandingDelete takes a standing approval back: the next run asks
++// (ADR 0027).
++func (s *Server) handleLibraryStandingDelete(w http.ResponseWriter, r *http.Request) {
++	s.libraryMu.Lock()
++	defer s.libraryMu.Unlock()
++	e, err := s.readLibraryEntry(r.PathValue("id"))
++	if err != nil {
++		libraryError(w, err)
++		return
++	}
++	key := r.PathValue("key")
++	e.Standing = slices.DeleteFunc(e.Standing, func(st LibraryStanding) bool { return st.Key == key })
++	if err := s.writeLibraryEntry(e); err != nil {
++		http.Error(w, err.Error(), http.StatusInternalServerError)
++		return
++	}
++	writeJSON(w, http.StatusOK, e)
++}
++
+ // handleLibraryRename changes the display name only: the id, the path a run
+ // recorded, and the canonical definition stay the same.
+ func (s *Server) handleLibraryRename(w http.ResponseWriter, r *http.Request) {
+@@ -462,6 +501,7 @@ func (s *Server) handleLibraryDuplicate(w http.ResponseWriter, r *http.Request)
+ 	now := time.Now().UTC()
+ 	e := src
+ 	e.ID, e.Name, e.CreatedAt, e.UpdatedAt = id, name, now, now
++	e.Standing = nil // nobody approved anything in the copy
+ 	if e.Path, err = filepath.Rel(s.dir, filepath.Join(dst, "workflow.yaml")); err == nil {
+ 		err = s.writeLibraryEntry(e)
+ 	}
+diff --git a/core/server/review_test.go b/core/server/review_test.go
+index 39c5228..a318d77 100644
+--- a/core/server/review_test.go
++++ b/core/server/review_test.go
+@@ -276,3 +276,105 @@ func TestApproveWithAnEdit(t *testing.T) {
+ 		t.Fatalf("out.txt has %d bytes, want the person's %d", len(data), len(text))
+ 	}
+ }
++
++// TestAnApprovalCanStandForLaterRuns is ADR 0027 at the control plane: an
++// approval of a saved workflow answers in its later runs, also after a restart,
++// until the person takes it back or the step is gone. A copy starts with none.
++func TestAnApprovalCanStandForLaterRuns(t *testing.T) {
++	s, log, _, root := reviewServer(t)
++	runs := 0
++	s.newID = func(string) string { runs++; return fmt.Sprintf("fix-e%d", runs) }
++	ts := httptest.NewServer(s.Handler())
++	defer func() { ts.Close() }()
++	asm, _ := s.assemble("", nil)
++	wf := *asm.Workflow
++	var entry LibraryEntry
++	libraryCall(t, ts, "POST", "/api/workflows", librarySaveRequest{Workflow: wf}, http.StatusCreated, &entry)
++	start := func(state domain.ExecutionState) string {
++		t.Helper()
++		body, _ := json.Marshal(map[string]string{"workflow": entry.Path})
++		if got := post(t, ts.URL+"/api/run", string(body)); got != http.StatusOK {
++			t.Fatalf("run = %d", got)
++		}
++		id := fmt.Sprintf("fix-e%d", runs)
++		waitForState(t, log, id, string(state))
++		return id
++	}
++
++	start(domain.ExecutionPaused)
++	a := pendingApproval(t, s, log, 1)
++	url := ts.URL + "/api/executions/fix-e1/approvals/" + a.CheckpointID
++	if got := post(t, url+"/reject", `{"remember":true}`); got != http.StatusBadRequest {
++		t.Fatalf("a rejection that stands = %d, want 400", got)
++	}
++	if got := post(t, url+"/approve", `{"remember":true}`); got != http.StatusAccepted {
++		t.Fatalf("approve = %d, want 202", got)
++	}
++	waitForState(t, log, "fix-e1", string(domain.ExecutionSucceeded))
++
++	ts.Close()
++	s = New(Config{Workspace: s.workspace, Dir: s.dir, Assemble: s.assemble, NewID: s.newID, DefaultCache: engine.CacheOff})
++	ts = httptest.NewServer(s.Handler())
++	start(domain.ExecutionSucceeded)
++	if data, _ := os.ReadFile(filepath.Join(root, "out.txt")); string(data) != "v2" {
++		t.Fatalf("out.txt = %q, want the second run's v2", data)
++	}
++
++	var copied LibraryEntry
++	libraryCall(t, ts, "POST", "/api/workflows/fix/duplicate", nil, http.StatusCreated, &copied)
++	if len(copied.Standing) != 0 {
++		t.Fatalf("a copy started with approvals nobody gave it: %+v", copied.Standing)
++	}
++	var got libraryWorkflowResponse
++	libraryCall(t, ts, "GET", "/api/workflows/fix", nil, http.StatusOK, &got)
++	if st := got.Entry.Standing; len(st) != 1 || st[0].NodeID != "write" || st[0].ExecutionID != "fix-e1" || st[0].Mutation["diff"] != nil {
++		t.Fatalf("standing = %+v", st)
++	}
++	libraryCall(t, ts, "DELETE", "/api/workflows/fix/standing/"+got.Entry.Standing[0].Key, nil, http.StatusOK, &entry)
++	if len(entry.Standing) != 0 {
++		t.Fatalf("still standing: %+v", entry.Standing)
++	}
++	paused := start(domain.ExecutionPaused)
++
++	// The step leaves the workflow and takes its approval along.
++	for _, a := range mustApprovals(t, s, paused) {
++		if got := post(t, ts.URL+"/api/executions/"+paused+"/approvals/"+a.CheckpointID+"/approve", `{"remember":true}`); got != http.StatusAccepted {
++			t.Fatalf("approve = %d, want 202", got)
++		}
++	}
++	waitForState(t, log, paused, string(domain.ExecutionSucceeded))
++	wf.Nodes, wf.Edges = wf.Nodes[:1], []domain.Edge{}
++	libraryCall(t, ts, "PUT", "/api/workflows/fix", librarySaveRequest{Workflow: wf}, http.StatusOK, &entry)
++	if len(entry.Standing) != 0 {
++		t.Fatalf("an approval outlived its step: %+v", entry.Standing)
++	}
++}
++
++func mustApprovals(t *testing.T, s *Server, execID string) map[string]Approval {
++	t.Helper()
++	approvals, err := s.approvals(execID)
++	if err != nil {
++		t.Fatal(err)
++	}
++	return approvals
++}
++
++// TestOnlyASavedWorkflowKeepsAnApproval: a file outside the library has nowhere
++// to keep one, so the choice is not offered and asking for it decides nothing.
++func TestOnlyASavedWorkflowKeepsAnApproval(t *testing.T) {
++	s, log, _, _ := reviewServer(t)
++	ts := httptest.NewServer(s.Handler())
++	defer ts.Close()
++	post(t, ts.URL+"/api/run", `{"workflow":"fix.yaml"}`)
++	a := pendingApproval(t, s, log, 1)
++	if a.StandingKey != "" {
++		t.Fatalf("approval = %+v, want no standing key", a)
++	}
++	url := ts.URL + "/api/executions/fix-e1/approvals/" + a.CheckpointID
++	if got := post(t, url+"/approve", `{"remember":true}`); got != http.StatusConflict {
++		t.Fatalf("approve = %d, want 409", got)
++	}
++	if got := mustApprovals(t, s, "fix-e1")[a.CheckpointID].Status; got != "pending" {
++		t.Fatalf("status = %q, want pending", got)
++	}
++}
+diff --git a/core/server/server.go b/core/server/server.go
+index a7d5ce4..f11ddb0 100644
+--- a/core/server/server.go
++++ b/core/server/server.go
+@@ -236,6 +236,7 @@ func New(cfg Config) *Server {
+ 	s.mux.HandleFunc("DELETE /api/workflows/{id}", s.handleLibraryDelete)
+ 	s.mux.HandleFunc("POST /api/workflows/{id}/rename", s.handleLibraryRename)
+ 	s.mux.HandleFunc("PUT /api/workflows/{id}/run-setup", s.handleLibraryRunSetup)
++	s.mux.HandleFunc("DELETE /api/workflows/{id}/standing/{key}", s.handleLibraryStandingDelete)
+ 	s.mux.HandleFunc("POST /api/workflows/{id}/duplicate", s.handleLibraryDuplicate)
+ 	s.mux.HandleFunc("GET /api/workflows/{id}/versions/{hash}", s.handleLibraryVersion)
+ 	s.mux.HandleFunc("POST /api/author", s.handleAuthor)
+@@ -500,7 +501,7 @@ func (s *Server) startRun(req runRequest, trigger *RunTrigger) (string, int, err
+ 		return "", http.StatusBadRequest, fmt.Errorf("workflow is required")
+ 	}
+ 	model := req.Model.config()
+-	asm, err := s.assemble(req.Workflow, model)
++	asm, err := s.assembleRun(req.Workflow, model)
+ 	if err != nil {
+ 		return "", http.StatusBadRequest, err
+ 	}
+diff --git a/docs/adr/0027-approvals-that-stand.md b/docs/adr/0027-approvals-that-stand.md
+new file mode 100644
+index 0000000..768a456
+--- /dev/null
++++ b/docs/adr/0027-approvals-that-stand.md
+@@ -0,0 +1,56 @@
++# ADR 0027: An approval can also answer in later runs of the same step
++
++- **Status:** Proposed
++- **Date:** 2026-12-25
++
++## Context
++
++A workflow that runs often asks the same question every time: may this step write this file, may it run this
++command? The owner asked for a way to skip the question the next times. Today the only one is a run started with
++`--allow-mutations-without-approval`, which allows everything in that run. The app does not offer it.
++
++The product plan says that approval must not be removed for convenience, and that model output cannot grant
++permissions. So what matters is who said yes, to what, until when, and whether the record shows it.
++
++Options:
++
++1. **Let the app start runs without approvals.** One choice would cover every step, commands and publishing
++   included, and also the steps added later.
++2. **A rule in the workflow file**, such as a step that never asks. A shared template or a draft of the assistant
++   would bring the permission along.
++3. **Let a person's approval of one step stand**, kept beside the saved workflow, and ask again when anything but
++   the text of a file is different.
++
++## Decision
++
++**A person can let an approval stand. Later runs of the same saved workflow then do the same thing without asking,
++until the person takes it back.**
++
++1. **What it covers.** One step doing one operation with one input, once its references are resolved. When the tool
++   names the field that holds the text it writes (`text` in the described mutation, today only a file write), that
++   text may be different, because a run that writes a report writes a new one each time. Another path, command,
++   address, header or body asks.
++2. **Who gives it.** A person, in the decision that approves the step. It is kept in the library entry
++   (`meta.json`) and not in the workflow, so a definition, a template, a draft or a model output cannot carry one.
++   A copy of a workflow starts with none, and an approval goes when its step does.
++3. **The record.** A step that goes on this way logs one `ApprovalGranted` with what it did and `standing`: the run
++   the person approved it in, and when. There is no `ApprovalRequested`, because nobody was asked. No event type is
++   added. A request now carries `standingKey`, what an approval of it would cover.
++4. **A step sent back asks.** Once a person rejects a step or requests changes to it, it asks for the rest of that
++   run, whatever stands.
++5. **Taking it back.** The settings of the step say what it does without asking and since when, and offer **Ask
++   again**. The approval is looked up when the step is about to act, so taking it back also counts for a run in
++   progress.
++
++## Consequences
++
++- A workflow that a watch starts can finish on its own when its only question was answered before.
++- Whoever lets a write stand no longer reads what the model puts in that file. The review says so before they
++  choose, and each run still records the whole text.
++- The same command, or a commit with the same message, can do something else when the files around it changed. An
++  approval covers the words, as it did before.
++- The folder a step works in comes from `wee.yaml`. Changing it there changes which file an approval reaches.
++- `wee run` and the SDK ask as before: only the control plane has a library. The opt-in for a whole run stays as it
++  was.
++- Every change is still approved by a person at least once, and each approval that stands names one action. The
++  owner decides whether that keeps the rule of the product plan.
+diff --git a/docs/adr/README.md b/docs/adr/README.md
+index 7c17513..b05d564 100644
+--- a/docs/adr/README.md
++++ b/docs/adr/README.md
+@@ -40,6 +40,7 @@ decision. Reference `docs/VISION.md`/`docs/ROADMAP.md` sections for background r
+ | [0024](0024-ai-authoring-boundary.md) | AI authoring returns a full `{workflow, workers}` bundle; WEE validates it and computes the diff; drafts stay with the caller until accepted; provenance beside the saved version; the authoring function never receives a scheduler, tools, credentials, or approvals | Accepted | 2026-12-20 |
+ | [0025](0025-revisions-return-only-what-changes.md) | A revision returns only the parts it changes, whole and by ID, and WEE puts them in place; a request about one step is a limit WEE enforces; newer saved edits are kept (amends 0024) | Proposed | 2026-12-23 |
+ | [0026](0026-approve-with-an-edit.md) | A person can edit the proposed text and approve it in one decision; the text replaces the AI step's output as a new recorded output and must pass its contract | Proposed | 2026-12-23 |
++| [0027](0027-approvals-that-stand.md) | An approval can also answer in later runs of the same step of a saved workflow; it covers one action and any text a file write carries, is kept outside the workflow file, and can be taken back | Proposed | 2026-12-25 |
+ 
+ IDs are stable: never renumbered, never reused. A superseded ADR keeps its number and gets `Status:
+ Superseded by ADR-NNNN` — see [spec/README.md](../spec/README.md) for the project-wide ID scheme (`ADR-NNNN`
+diff --git a/docs/overview.md b/docs/overview.md
+index 35092dd..712b186 100644
+--- a/docs/overview.md
++++ b/docs/overview.md
+@@ -26,7 +26,8 @@ parallel. A step whose definition and inputs have not changed reuses its recorde
+ calling the model again.
+ 
+ Every event goes into an append-only log chained by hashes, so a run can be audited later or run again to
+-see whether the result changes. A step that changes files or publishes to GitHub waits for your approval.
++see whether the result changes. A step that changes files or publishes to GitHub waits for your approval, and
++you can let that approval stand for the next runs.
+ 
+ ## Three ways to work
+ 
+diff --git a/docs/spec/control-plane.md b/docs/spec/control-plane.md
+index c190001..459ab05 100644
+--- a/docs/spec/control-plane.md
++++ b/docs/spec/control-plane.md
+@@ -88,11 +88,14 @@ run, and record them in the frozen execution snapshot.
+ The service shall list, read, save, rename, duplicate, and delete workflows stored in the workspace with
+ their Workers. Each save shall produce a new content-addressed version, and earlier versions shall remain
+ readable. Writes shall follow NFR-CTRL-01. Workflows shall survive a restart and a container recreation
+-with the same volumes. Deleting a workflow shall keep the executions that recorded it.
++with the same volumes. Deleting a workflow shall keep the executions that recorded it. The service shall keep the
++approvals that stand (REQ-RUNTIME-11) with the entry and outside the workflow definition, take one back on
++request, drop those of a step that is gone, and give none to a duplicate.
+ - **Rationale:** UI-edited workflows otherwise live only in browser state and are lost on reload.
+ - **Delivered by:** M2.18. **Verified by:** `server.TestLibraryLifecycleSurvivesRestart` (create, unchanged
+   save, new version, rename, duplicate, restart, version read-back by hash, delete),
+-  `server.TestLibraryRejectsInvalidWorkflowsAndPaths`, `server.TestImportTemplateTwiceKeepsBothCopies`.
++  `server.TestLibraryRejectsInvalidWorkflowsAndPaths`, `server.TestImportTemplateTwiceKeepsBothCopies`,
++  `server.TestAnApprovalCanStandForLaterRuns`.
+ 
+ ### REQ-CTRL-09 — Tool catalog and workflow permissions
+ The service shall list the built-in tools with their name, version, input schema, and output schema, and,
+diff --git a/docs/spec/events.md b/docs/spec/events.md
+index e4593c8..98044c7 100644
+--- a/docs/spec/events.md
++++ b/docs/spec/events.md
+@@ -19,7 +19,9 @@ The engine shall emit only events from the versioned v1 catalog: `ExecutionStart
+   [ADR 0018](../adr/0018-model-cascade.md)), M2.19 (`ApprovalChangesRequested`,
+   [ADR 0019](../adr/0019-request-changes-at-approval-checkpoints.md)). M2.18 adds payload fields and no type:
+   `editedFrom` on `ArtifactCreated`, `edited` and `grants` on `ApprovalGranted`
+-  ([ADR 0026](../adr/0026-approve-with-an-edit.md), proposed). **Verified by:** schema tests,
++  ([ADR 0026](../adr/0026-approve-with-an-edit.md), proposed), `standingKey` on `ApprovalRequested`, and
++  `standing` on an `ApprovalGranted` that follows no request
++  ([ADR 0027](../adr/0027-approvals-that-stand.md), proposed). **Verified by:** schema tests,
+   `TestSchemaDrift`, `engine.TestMutatingToolPausesBeforeToolCalledUntilApproved`,
+   `server.TestApprovePendingMutationSurvivesRestartAndResumes`.
+ 
+diff --git a/docs/spec/runtime.md b/docs/spec/runtime.md
+index 957e50a..cb0eeff 100644
+--- a/docs/spec/runtime.md
++++ b/docs/spec/runtime.md
+@@ -1,7 +1,7 @@
+ # Spec — Workflow Runtime
+ 
+ **Prefix:** `REQ-RUNTIME` · **Status:** DELIVERED (M1.3; REQ-RUNTIME-07 in M2.5; REQ-RUNTIME-08 in
+-M2.4; REQ-RUNTIME-09 in M2.19; REQ-RUNTIME-10 in M2.18) except resume-budget note · **Principles:** PRIN-01, PRIN-02, PRIN-05 ·
++M2.4; REQ-RUNTIME-09 in M2.19; REQ-RUNTIME-10 and REQ-RUNTIME-11 in M2.18) except resume-budget note · **Principles:** PRIN-01, PRIN-02, PRIN-05 ·
+ **Implementation:** `core/engine/`
+ 
+ The runtime executes a workflow graph deterministically: goroutine-native scheduling, dependency-driven
+@@ -103,6 +103,19 @@ edit, and steps that run later shall read the edited output.
+   `engine.TestOnlyAWholeWorkerOutputCanBeEdited`, `server.TestApproveWithAnEdit`, and
+   `eval.TestCasesKeepWhatTheStepSaw` (an evaluation still judges each step on what it read and wrote).
+ 
++### REQ-RUNTIME-11 — Approvals that stand for later runs
++Where a person let an approval stand, the runtime shall dispatch the same step of the same saved workflow without
++pausing when its tool, operation and resolved input are the ones approved. The text that a write carries may
++differ, and nothing else may. The runtime shall record that approval as granted, with the change and with the
++execution and time the person gave it in, and shall not record a request. When any other part of the input
++differs, or when a person rejected or returned that step earlier in the execution, the runtime shall pause as
++REQ-RUNTIME-07 says. A workflow definition shall not be able to hold a standing approval.
++- **Rationale:** a workflow that runs often should not ask the same question every time, and a yes to one action
++  must not become a yes to another ([ADR 0027](../adr/0027-approvals-that-stand.md), proposed).
++- **Delivered by:** M2.18. **Verified by:** `engine.TestAStandingApprovalCoversOneStepAndAnyTextItWrites`,
++  `engine.TestAStepSentBackAsksWhateverStands`, `server.TestAnApprovalCanStandForLaterRuns` (after a restart, taken
++  back, gone with its step, not in a copy), and `server.TestOnlyASavedWorkflowKeepsAnApproval`.
++
+ ### REQ-RUNTIME-08 — Structured runtime diagnostics
+ When a runtime failure or retry is reported through existing events (`Retry`, `Failure`,
+ `ContractViolation`, `BudgetExceeded`, cache-degraded `CacheMiss`), the payload shall include a structured
+diff --git a/docs/spec/ui.md b/docs/spec/ui.md
+index bb01678..25e3f7a 100644
+--- a/docs/spec/ui.md
++++ b/docs/spec/ui.md
+@@ -377,6 +377,8 @@ revision target and rounds remain, and reject with an optional reason.
+   other view shall stay one press away. Nothing in the file shall run or load before it is approved.
+ - When the checkpoint offers an edit (REQ-RUNTIME-10), the person shall be able to change the proposed text in the
+   diff (REQ-UI-58). The panel shall then say that the text is theirs and offer **Approve with my edits**.
++- When the workflow is saved in the library, the panel shall offer to let the approval stand (REQ-RUNTIME-11). It
++  shall name the one action that would no longer ask, and say when the text of a file would go unread.
+ - What the person typed or changed shall stay while they look at something else, until the review is decided.
+ - The panel shall be on the Timeline tab. The other tabs of Run activity shall say in one line that a review waits,
+   and lead to it.
+@@ -388,8 +390,8 @@ revision target and rounds remain, and reject with an optional reason.
+ 
+ ### REQ-UI-31 — Decision history
+ For a live or recorded execution, the UI shall list every approval checkpoint with its node, operation,
+-decision, time, round, and feedback or reason, and say when a person approved with edits. History shall show a
+-run that waits for a decision as waiting for a person.
++decision, time, round, and feedback or reason, and say when a person approved with edits and when an approval of
++an earlier run answered. History shall show a run that waits for a decision as waiting for a person.
+ - A run that ended because a person rejected a change shall say so, with their reason, in place of an error. It
+   shall offer Re-run and not Resume, because the rejected checkpoint stays rejected.
+ - **Delivered by:** M2.19; edits and rejected runs in M2.18, with `Timeline.test.tsx`, `RunControls.test.tsx`,
+@@ -729,7 +731,8 @@ The step settings shall edit a tool step through a form instead of raw JSON, kee
+ and shall let a field take a workflow input or an
+ earlier step's output. They shall show where the step runs, what the workflow allows it to use (commands
+ for the terminal, hosts for HTTP), and its timeout, and shall warn before a run when the step names a
+-command or host the workflow does not allow.
++command or host the workflow does not allow. They shall list what the step does without asking (REQ-RUNTIME-11)
++and offer to ask again.
+ - **Rationale:** a tool step that fails only at run time, against an allowlist the editor never shows,
+   cannot be built with confidence.
+ - **Delivered by:** M2.18. A missing permission is explained with the text to add to `wee.yaml`; the UI does
+diff --git a/docs/threat-model.md b/docs/threat-model.md
+index 885be54..b6f9578 100644
+--- a/docs/threat-model.md
++++ b/docs/threat-model.md
+@@ -65,6 +65,8 @@ rather than a tool.
+ - **Path traversal via artifact "type" or ids**: artifact identity is the content hash, not a
+   caller-supplied path (`core/store`, ADR 0004) — a definition cannot choose where bytes land on disk, so a
+   crafted id/type cannot write outside the store. Artifact `type` is a closed enum (`domain.ArtifactType`).
++- **A definition cannot bring a permission along.** Approvals that stand (ADR 0027) are kept in the library entry,
++  never in the workflow, so an imported or copied one asks. Verified by `TestAnApprovalCanStandForLaterRuns`.
+ - **Contract output schemas** are compiled in isolation and only validate a node's own output; a malicious
+   schema can reject its Worker's output but cannot reach beyond that node.
+ - **Ships:** M1.5 (structural mitigations already in place from M1.1–M1.4). **Residual:** explicit
+@@ -134,6 +136,9 @@ checkpoints, start runs with `allowMutationsWithoutApproval`, and set arbitrary
+ - **Local model discovery:** the service probes a fixed set of ports using only `GET /v1/models`. It
+   uses no credentials or HTTP proxy and follows no redirects. The browser cannot supply a probe URL.
+   Docker Compose uses the fixed host gateway name. Models listed by a server remain untrusted data.
++- **Approvals that stand:** an approval may also answer for one action in later runs (ADR 0027). Only the routes
++  above can give or remove one, under the same origin policy. It is plain data in the workspace: whoever can write
++  there can add one, as they can change the workflow itself.
+ - **Docker:** `compose.yaml` publishes the port on `127.0.0.1` only. The container itself must listen on
+   `0.0.0.0`, so the Host check does not apply inside it; publishing the port beyond loopback exposes an
+   unauthenticated API to that network.
+diff --git a/ui/src/components/ReviewPanel.test.tsx b/ui/src/components/ReviewPanel.test.tsx
+index 08be9b6..7cad370 100644
+--- a/ui/src/components/ReviewPanel.test.tsx
++++ b/ui/src/components/ReviewPanel.test.tsx
+@@ -42,7 +42,7 @@ const requested: WFEvent = {
+   },
+ }
+ 
+-function seed(events: WFEvent[], roundsLeft = 2, edit?: string) {
++function seed(events: WFEvent[], roundsLeft = 2, edit?: string, standingKey?: string) {
+   vi.spyOn(liveClient, 'fetchApprovals').mockResolvedValue([
+     {
+       checkpointId: 'cp1',
+@@ -51,6 +51,7 @@ function seed(events: WFEvent[], roundsLeft = 2, edit?: string) {
+       revise: 'fixer',
+       roundsLeft,
+       edit,
++      standingKey,
+     },
+   ])
+   const actions = {
+@@ -92,7 +93,23 @@ describe('ReviewPanel', () => {
+     ).toBeInTheDocument()
+     await screen.findByText(/sends feedback to Fixer. 2 of 3 revisions left/)
+     fireEvent.click(screen.getByRole('button', { name: 'Approve this step' }))
+-    expect(approve).toHaveBeenCalledWith('cp1', undefined)
++    expect(approve).toHaveBeenCalledWith('cp1', undefined, false)
++    expect(screen.queryByRole('checkbox')).toBeNull() // nowhere to keep it
++  })
++
++  it('lets an approval answer in later runs, and says what it covers', async () => {
++    const mutation = { ...(requested.payload!.mutation as object), text: 'content' }
++    const { approve } = seed([{ ...requested, payload: { ...requested.payload, mutation } }], 2, undefined, 'k1')
++    const first = render(<ReviewPanel />)
++    fireEvent.click(await screen.findByRole('checkbox', { name: "Don't ask again to write to main.go" }))
++    expect(screen.queryByText('Approval applies to this step only.')).toBeNull()
++    expect(screen.getByText(/Later runs skip this review, whatever the text is/)).toBeInTheDocument()
++
++    first.unmount() // the choice stays while the person looks elsewhere
++    render(<ReviewPanel />)
++    expect(await screen.findByRole('checkbox')).toBeChecked()
++    fireEvent.click(screen.getByRole('button', { name: 'Approve this step' }))
++    expect(approve).toHaveBeenCalledWith('cp1', undefined, true)
+   })
+ 
+   it('approves what the person made of the change, and keeps it while they look elsewhere', async () => {
+@@ -111,7 +128,7 @@ describe('ReviewPanel', () => {
+     expect(document.querySelector('.diff-code-insert')).toHaveTextContent('fixed(ctx)')
+     fireEvent.click(screen.getByRole('button', { name: 'Approve with my edits' }))
+     // The whole file, with the final line end it had.
+-    expect(approve).toHaveBeenCalledWith('cp1', 'fixed(ctx)\n')
++    expect(approve).toHaveBeenCalledWith('cp1', 'fixed(ctx)\n', false)
+ 
+     await waitFor(() => expect(screen.getByRole('button', { name: 'Undo my edits' })).toBeEnabled())
+     fireEvent.click(screen.getByRole('button', { name: 'Undo my edits' }))
+diff --git a/ui/src/components/ReviewPanel.tsx b/ui/src/components/ReviewPanel.tsx
+index dfb231b..0f0449e 100644
+--- a/ui/src/components/ReviewPanel.tsx
++++ b/ui/src/components/ReviewPanel.tsx
+@@ -14,6 +14,7 @@ import { useKept } from '../kept'
+ import type { ApprovalInfo } from '../liveClient'
+ import { useLive } from '../liveStore'
+ import { useApproval, useReviewForm } from '../review'
++import { libraryChanged } from '../workspacePersistence'
+ import { DiffFiles, DiffView } from './DiffView'
+ import { RunMark } from './RunMark'
+ import { Icon } from './Icon'
+@@ -82,6 +83,7 @@ function ReviewCard({
+     `review edit ${pending.id}`,
+     null,
+   )
++  const [remember, setRemember] = useKept(`review remember ${pending.id}`, false)
+   const [busy, setBusy] = useState(false)
+   const [decisionError, setDecisionError] = useState<string | null>(null)
+ 
+@@ -215,9 +217,27 @@ function ReviewCard({
+ 
+       {form === 'decide' ? (
+         <div className="review-panel-footer">
+-          <p className="review-panel-hint">
+-            <span>Approval applies to this step only.</span> {reviseHint}
+-          </p>
++          <div className="review-panel-hint">
++            {info?.standingKey && (
++              <label className="field-check">
++                <input
++                  type="checkbox"
++                  checked={remember}
++                  onChange={(e) => setRemember(e.target.checked)}
++                />
++                <span>Don't ask again to {pending.scope}</span>
++              </label>
++            )}
++            {remember ? (
++              <p>
++                Later runs skip this review{pending.text !== undefined && ', whatever the text is'}. Undo it in the settings of {workflowLabel(pending.nodeId)}.
++              </p>
++            ) : (
++              <p>
++                <span>Approval applies to this step only.</span> {reviseHint}
++              </p>
++            )}
++          </div>
+           <div
+             className="review-panel-actions"
+             role="group"
+@@ -247,12 +267,14 @@ function ReviewCard({
+               className="btn btn-primary"
+               disabled={disabled}
+               onClick={() =>
+-                void decide(() =>
+-                  approve(
++                void decide(async () => {
++                  await approve(
+                     pending.id,
+                     edited === null ? undefined : change?.whole(edited),
+-                  ),
+-                )
++                    remember,
++                  )
++                  if (remember) libraryChanged()
++                })
+               }
+             >
+               <Icon name="check" />
+@@ -364,6 +386,7 @@ function decisionLabel(entry: DecisionEntry): string {
+     case 'requested':
+       return 'Review requested'
+     case 'granted':
++      if (entry.standing) return 'Approved in an earlier run'
+       return entry.edited ? 'Approved with edits' : 'Approved'
+     case 'rejected':
+       return 'Rejected'
+diff --git a/ui/src/components/ToolForm.test.tsx b/ui/src/components/ToolForm.test.tsx
+index 2be7941..6f6e623 100644
+--- a/ui/src/components/ToolForm.test.tsx
++++ b/ui/src/components/ToolForm.test.tsx
+@@ -1,4 +1,4 @@
+-import { fireEvent, render, screen } from '@testing-library/react'
++import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+ import { beforeEach, describe, expect, it, vi } from 'vitest'
+ 
+ import type { LibraryEntry } from '../core/audit'
+@@ -53,6 +53,28 @@ describe('ToolForm (REQ-UI-42)', () => {
+     expect(screen.getByText('/repo/wee.yaml')).toBeInTheDocument()
+   })
+ 
++  it('shows what the step does without asking, and asks again on request', async () => {
++    const standing = {
++      key: 'k1',
++      nodeId: 'save',
++      mutation: { paths: ['label.txt'], text: 'content' },
++      executionId: 'e1',
++      approvedAt: '2026-12-25T10:00:00Z',
++    }
++    open({ id: 'save', tool: { toolName: 'filesystem', input: { op: 'write', path: 'label.txt', content: 'x' } } })
++    const saved = await liveClient.fetchLibraryWorkflow('', 'w')
++    const fetched = vi.spyOn(liveClient, 'fetchLibraryWorkflow')
++    fetched.mockResolvedValue({ ...saved, entry: { ...saved.entry, standing: [standing, { ...standing, key: 'k2', nodeId: 'read' }] } })
++    const askAgain = vi.spyOn(liveClient, 'askAgain').mockImplementation(async () => {
++      fetched.mockResolvedValue(saved)
++    })
++    fireEvent.focus(window)
++    expect(await screen.findByText(/It may write to label.txt/)).toBeInTheDocument()
++    fireEvent.click(screen.getByRole('button', { name: 'Ask again' }))
++    expect(askAgain).toHaveBeenCalledWith('http://wee.test', 'w', 'k1')
++    await waitFor(() => expect(screen.queryByText('Runs without asking')).toBeNull())
++  })
++
+   it('fills a field with the result of the step before it, and clears it', () => {
+     open({ id: 'save', tool: { toolName: 'filesystem', input: { op: 'write', path: 'b' } } })
+     const pick = screen.getByLabelText('Insert data for Content')
+diff --git a/ui/src/components/ToolForm.tsx b/ui/src/components/ToolForm.tsx
+index c87127a..462e579 100644
+--- a/ui/src/components/ToolForm.tsx
++++ b/ui/src/components/ToolForm.tsx
+@@ -1,6 +1,7 @@
+ import { useMemo, type ReactNode } from 'react'
+ import { useShallow } from 'zustand/react/shallow'
+ 
++import { standingScope } from '../core/approvals'
+ import { workflowLabel } from '../core/labels'
+ import type { Node as WFNode } from '../core/model'
+ import {
+@@ -43,7 +44,7 @@ export function ToolForm({
+   children?: ReactNode
+ }) {
+   const choices = useValueChoices(node.id)
+-  const access = useToolAccess()
++  const { access, standing, askAgain } = useToolAccess()
+   const toolName = node.tool?.toolName ?? ''
+   const input = node.tool?.input ?? {}
+   const set = (changes: Input) =>
+@@ -62,6 +63,22 @@ export function ToolForm({
+         <Permission node={node} access={access} />
+       )}
+       <div className="rows">
++        {standing
++          .filter((approval) => approval.nodeId === node.id)
++          .map(({ key, mutation, approvedAt }) => (
++            <div key={key}>
++              <span className="row-text">
++                <strong>Runs without asking</strong>
++                <small>
++                  It may {standingScope(mutation)}. You approved this on{' '}
++                  {new Date(approvedAt).toLocaleDateString()}.
++                </small>
++              </span>
++              <button type="button" className="btn" onClick={() => askAgain(key)}>
++                Ask again
++              </button>
++            </div>
++          ))}
+         {toolName === 'http' && <WebOptions input={input} set={set} />}
+         {children}
+       </div>
+diff --git a/ui/src/components/Toolbar.tsx b/ui/src/components/Toolbar.tsx
+index d852e5e..be66c2f 100644
+--- a/ui/src/components/Toolbar.tsx
++++ b/ui/src/components/Toolbar.tsx
+@@ -236,7 +236,7 @@ export function Toolbar({
+   }
+ 
+   const hasWorkflow = nodes.length > 0
+-  const access = useToolAccess()
++  const { access } = useToolAccess()
+   const hasServerAddress = serverUrl.trim().length > 0
+   const preparing = Boolean(
+     activeId &&
+diff --git a/ui/src/core/approvals.test.ts b/ui/src/core/approvals.test.ts
+index 9cdce13..b10192e 100644
+--- a/ui/src/core/approvals.test.ts
++++ b/ui/src/core/approvals.test.ts
+@@ -1,6 +1,6 @@
+ import { describe, expect, it } from 'vitest'
+ 
+-import { decisionHistory, editableChange, pendingApproval } from './approvals'
++import { decisionHistory, editableChange, pendingApproval, standingScope } from './approvals'
+ import type { WFEvent, WFEventType } from './live'
+ 
+ function ev(type: WFEventType, payload: Record<string, unknown>, at = '2026-12-05T10:00:00Z'): WFEvent {
+@@ -44,6 +44,22 @@ describe('approvals', () => {
+     expect(history[5].note).toBe('Wrong file.')
+   })
+ 
++  it('says when an approval of an earlier run answered, and what was done', () => {
++    const granted = ev('ApprovalGranted', { ...write('cp1', 'v1').payload, standing: { executionId: 'e0' } })
++    expect(pendingApproval([granted])).toBeNull()
++    expect(decisionHistory([granted])).toMatchObject([{ kind: 'granted', standing: true, operation: 'write to main.go' }])
++  })
++
++  it('names what an approval would cover in later runs', () => {
++    expect(standingScope({ summary: 'write 5 bytes to a.txt', paths: ['a.txt'], text: 'content' })).toBe('write to a.txt')
++    expect(standingScope({ summary: 'run "npm" in the workspace', command: ['npm', 'test'] })).toBe('run npm test')
++    // The review shows the whole command beside it, and its buttons must stay in reach.
++    const script = `BEGIN {\n  rows = 1\n}${'x'.repeat(5000)}`
++    expect(standingScope({ command: ['awk', script] })).toMatch(/^run awk BEGIN { rows = 1 }x{30,50}…$/)
++    expect(standingScope({ summary: 'POST https://x.test/hook', method: 'POST', url: 'https://x.test/hook' })).toBe('send the same data to https://x.test/hook')
++    expect(standingScope({ summary: 'stage paths', paths: ['src/a.ts', 'src/b.ts'] })).toBe('stage paths src/a.ts, src/b.ts')
++  })
++
+   it('gives a person both texts to edit, and sends back the line ends it had', () => {
+     const change = (content: string, diff: string) => {
+       const event = write('cp1', content, diff)
+diff --git a/ui/src/core/approvals.ts b/ui/src/core/approvals.ts
+index c9d4142..2f3f521 100644
+--- a/ui/src/core/approvals.ts
++++ b/ui/src/core/approvals.ts
+@@ -19,6 +19,8 @@ export interface PendingApproval {
+   input: unknown
+   /** The whole text a write leaves in the file, when it is one. */
+   text?: string
++  /** What an approval that also answers in later runs would cover. */
++  scope: string
+ }
+ 
+ export type DecisionKind = 'requested' | 'granted' | 'changes-requested' | 'rejected'
+@@ -36,6 +38,8 @@ export interface DecisionEntry {
+   note?: string
+   /** What was approved is the reviewer's own version. */
+   edited?: boolean
++  /** Nobody was asked: an approval of an earlier run answered. */
++  standing?: boolean
+ }
+ 
+ const resolving = new Set(['ApprovalGranted', 'ApprovalRejected', 'ApprovalChangesRequested'])
+@@ -75,8 +79,9 @@ export function decisionHistory(events: WFEvent[]): DecisionEntry[] {
+         out.push({
+           ...base,
+           kind: 'granted',
+-          operation: operations.get(checkpointId) ?? '',
++          operation: operations.get(checkpointId) ?? describe(checkpointId, ev).summary,
+           edited: ev.payload?.edited !== undefined,
++          standing: ev.payload?.standing !== undefined,
+         })
+         break
+       case 'ApprovalRejected':
+@@ -118,22 +123,42 @@ export function budgetLeft(
+   return parts.join(' / ')
+ }
+ 
++// The command or API request of a mutation, for tools that are not file writes.
++function requestOf(mutation: Record<string, unknown> | null): string {
++  const method = str(mutation?.method)
++  const url = str(mutation?.url)
++  return strings(mutation?.command).join(' ') || (method && url ? `${method} ${url}` : '')
++}
++
++/** What an approval that also answers in later runs lets a step do, as in "may
++ *  …" (ADR 0027). The text of a write may differ; the rest is always the same. */
++export function standingScope(value: unknown): string {
++  const mutation = record(value)
++  const paths = strings(mutation?.paths).join(', ')
++  if (mutation?.text) return `write to ${paths}`
++  const request = requestOf(mutation)
++  if (!request) return `${str(mutation?.summary)} ${paths}`.trim()
++  if (!mutation?.command) return `send the same data to ${str(mutation?.url)}`
++  // A script can be a whole file long. It is on screen beside this.
++  const words = request.replace(/\s+/g, ' ')
++  return `run ${words.length > 60 ? `${words.slice(0, 60)}…` : words}`
++}
++
+ function describe(id: string, ev: WFEvent): PendingApproval {
+   const mutation = record(ev.payload?.mutation)
+   const input = ev.payload?.input
+   const paths = strings(mutation?.paths)
+-  const method = str(mutation?.method)
+-  const url = str(mutation?.url)
+   return {
+     id,
+     nodeId: ev.nodeId ?? '',
+     operation: str(mutation?.operation),
+     summary: str(mutation?.summary) || `Run ${ev.nodeId ?? 'tool'}`,
+     paths,
+-    request: strings(mutation?.command).join(' ') || (method && url ? `${method} ${url}` : ''),
++    request: requestOf(mutation),
+     diff: str(mutation?.diff) || newFileDiff(paths, record(input)),
+     input,
+     text: strOrNone(record(input)?.[str(mutation?.text)]),
++    scope: standingScope(mutation),
+   }
+ }
+ 
+diff --git a/ui/src/core/audit.ts b/ui/src/core/audit.ts
+index 1048ab4..2b010d1 100644
+--- a/ui/src/core/audit.ts
++++ b/ui/src/core/audit.ts
+@@ -125,6 +125,18 @@ export interface LibraryEntry {
+   runSetup?: LibraryRunSetup
+   /** Every saved version, oldest first. Only one entry read by id has them. */
+   versions?: LibraryVersion[]
++  /** What its steps may do without asking (ADR 0027). */
++  standing?: StandingApproval[]
++}
++
++/** StandingApproval mirrors core/server.LibraryStanding: an approval that also
++ *  answers in later runs, and the run a person gave it in. */
++export interface StandingApproval {
++  key: string
++  nodeId: string
++  mutation?: Record<string, unknown>
++  executionId: string
++  approvedAt: string
+ }
+ 
+ export interface LibraryVersion {
+diff --git a/ui/src/index.css b/ui/src/index.css
+index cf9ead4..263ccff 100644
+--- a/ui/src/index.css
++++ b/ui/src/index.css
+@@ -3580,6 +3580,13 @@ details[open] > summary::before {
+   flex: 1 1 18rem;
+   color: var(--color-text-muted);
+   font-size: 13px;
++
++  & > .field-check {
++    margin-block-end: 8px;
++    font-size: 14px;
++    overflow-wrap: anywhere;
++    cursor: pointer;
++  }
+ }
+ 
+ .review-panel-form {
+diff --git a/ui/src/liveClient.ts b/ui/src/liveClient.ts
+index 4f42fb4..d88c5ce 100644
+--- a/ui/src/liveClient.ts
++++ b/ui/src/liveClient.ts
+@@ -246,19 +246,21 @@ export async function clearCache(baseUrl: string, req: CacheClearRequest): Promi
+ }
+ 
+ /** Approves what waits at a checkpoint, or the text a person made of it: the
+- *  server puts that text in the AI step's output (ADR 0026). */
++ *  server puts that text in the AI step's output (ADR 0026). With `remember`,
++ *  the step may do the same in later runs without asking (ADR 0027). */
+ export async function approveExecution(
+   baseUrl: string,
+   id: string,
+   checkpoint: string,
+   edit?: string,
++  remember?: boolean,
+ ): Promise<void> {
+-  await requestJSON(
+-    baseUrl,
+-    'POST',
+-    `${approvalPath(id, checkpoint)}/approve`,
+-    edit === undefined ? undefined : { edit },
+-  )
++  await requestJSON(baseUrl, 'POST', `${approvalPath(id, checkpoint)}/approve`, { edit, remember })
++}
++
++/** Takes back an approval that answers in later runs: the next one asks. */
++export async function askAgain(baseUrl: string, workflowId: string, key: string): Promise<void> {
++  await requestJSON(baseUrl, 'DELETE', `/api/workflows/${encodeURIComponent(workflowId)}/standing/${key}`)
+ }
+ 
+ export async function rejectExecution(
+@@ -277,8 +279,9 @@ export async function requestChanges(baseUrl: string, id: string, checkpoint: st
+ }
+ 
+ /** ApprovalInfo is the server's view of one checkpoint: which Worker a change
+- *  request re-runs, how many requests remain, and which Worker's text a person
+- *  may change before approving. */
++ *  request re-runs, how many requests remain, which Worker's text a person may
++ *  change before approving, and a key when the approval can also answer in later
++ *  runs. */
+ export interface ApprovalInfo {
+   checkpointId: string
+   nodeId: string
+@@ -286,6 +289,7 @@ export interface ApprovalInfo {
+   revise?: string
+   roundsLeft: number
+   edit?: string
++  standingKey?: string
+ }
+ 
+ export async function fetchApprovals(baseUrl: string, id: string): Promise<ApprovalInfo[]> {
+diff --git a/ui/src/liveStore.ts b/ui/src/liveStore.ts
+index a8a8ec8..4a1436d 100644
+--- a/ui/src/liveStore.ts
++++ b/ui/src/liveStore.ts
+@@ -116,8 +116,9 @@ export interface LiveStoreState {
+   /** Cancel the current execution (REQ-CTRL-03). The server cancels the run;
+    *  the live stream closes on the resulting terminal event. */
+   cancel: () => Promise<void>
+-  /** With a text, approves what a person made of the proposal. */
+-  approve: (checkpoint: string, edit?: string) => Promise<void>
++  /** With a text, approves what a person made of the proposal. With `remember`,
++   *  later runs do the same without asking. */
++  approve: (checkpoint: string, edit?: string, remember?: boolean) => Promise<void>
+   reject: (checkpoint: string, reason?: string) => Promise<void>
+   /** Ask for a revised proposal; the server re-runs the producing Worker. */
+   requestChanges: (checkpoint: string, feedback: string) => Promise<void>
+@@ -427,9 +428,9 @@ export function createLiveStore(
+ 
+     cancel: () => act(store, (server, id) => deps.cancelExecution(server, id)),
+ 
+-    approve: (checkpoint, edit) =>
++    approve: (checkpoint, edit, remember) =>
+       act(store, async (server, id, watch) => {
+-        await deps.approveExecution(server, id, checkpoint, edit)
++        await deps.approveExecution(server, id, checkpoint, edit, remember)
+         watch()
+       }),
+ 
+diff --git a/ui/src/toolAccess.ts b/ui/src/toolAccess.ts
+index f9e212e..81c9cbb 100644
+--- a/ui/src/toolAccess.ts
++++ b/ui/src/toolAccess.ts
+@@ -1,25 +1,38 @@
+ import { useEffect, useState } from 'react'
+ 
+-import { fetchLibraryWorkflow, type ToolAccess } from './liveClient'
++import type { StandingApproval } from './core/audit'
++import { askAgain, fetchLibraryWorkflow, type ToolAccess } from './liveClient'
+ import { useLive } from './liveStore'
+ import { useWorkspace } from './store'
++import { libraryChanged, useSaveFeedback } from './workspacePersistence'
+ 
+-/** useToolAccess reads what the open workflow's tools may reach, again when the
+- *  person comes back from editing wee.yaml. Undefined while unknown. */
+-export function useToolAccess(): ToolAccess | undefined {
++/** useToolAccess reads what the open workflow's tools may reach, and what its
++ *  steps may do without asking. It reads again when the workflow changes and
++ *  when the person comes back from editing wee.yaml. Empty while unknown. */
++export function useToolAccess(): {
++  access?: ToolAccess
++  standing: StandingApproval[]
++  askAgain: (key: string) => void
++} {
+   const server = useLive((s) => s.serverUrl)
+   const id = useWorkspace(
+     (s) => s.documents.find((doc) => doc.id === s.activeDocumentId)?.libraryId,
+   )
+   const hasTools = useWorkspace((s) => s.nodes.some((n) => n.data.node.tool))
++  const changed = useSaveFeedback((s) => s.libraryRevision)
+   const key = server && id && hasTools ? `${server}|${id}` : ''
+-  const [known, setKnown] = useState<{ key: string; access?: ToolAccess }>()
++  const [known, setKnown] = useState<{
++    key: string
++    access?: ToolAccess
++    standing?: StandingApproval[]
++  }>()
+   useEffect(() => {
+     if (!key || !id) return
+     let live = true
+     const read = () =>
+       void fetchLibraryWorkflow(server, id).then(
+-        ({ access }) => live && setKnown({ key, access }),
++        ({ access, entry }) =>
++          live && setKnown({ key, access, standing: entry.standing }),
+         () => {},
+       )
+     read()
+@@ -28,6 +41,14 @@ export function useToolAccess(): ToolAccess | undefined {
+       live = false
+       window.removeEventListener('focus', read)
+     }
+-  }, [key, server, id])
+-  return key && known?.key === key ? known.access : undefined
++  }, [key, server, id, changed])
++  const current = key && known?.key === key ? known : undefined
++  return {
++    access: current?.access,
++    standing: current?.standing ?? [],
++    askAgain: (approval) =>
++      void askAgain(server, id ?? '', approval).then(libraryChanged, (e: Error) =>
++        useLive.setState({ error: e.message }),
++      ),
++  }
+ }

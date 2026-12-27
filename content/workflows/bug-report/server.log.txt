@@ -1,0 +1,50 @@
+2027-02-03T09:00:15Z INFO  http POST /login 200 34 ms
+2027-02-03T09:02:46Z INFO  http GET /orders 200 130 ms
+2027-02-03T09:04:09Z INFO  http GET /search 200 25 ms
+2027-02-03T09:06:01Z INFO  http GET /orders 200 148 ms
+2027-02-03T09:08:58Z INFO  http POST /login 200 212 ms
+2027-02-03T09:10:48Z INFO  http GET /search 200 64 ms
+2027-02-03T09:12:08Z ERROR mail: no answer after 5000 ms, order=5169
+2027-02-03T09:12:33Z INFO  stock item reserved, 100 left
+2027-02-03T09:14:17Z INFO  http GET /cart 200 219 ms
+2027-02-03T09:16:06Z INFO  http POST /login 200 62 ms
+2027-02-03T09:18:59Z INFO  http GET /search 200 220 ms
+2027-02-03T09:20:41Z INFO  http POST /login 200 212 ms
+2027-02-03T09:22:17Z INFO  http GET /cart 200 50 ms
+2027-02-03T09:24:19Z INFO  http POST /login 200 168 ms
+2027-02-03T09:26:51Z WARN  search: slow query, 1840 ms
+2027-02-03T09:26:55Z INFO  mail receipt sent in 226 ms
+2027-02-03T09:28:54Z INFO  http POST /login 200 30 ms
+2027-02-03T09:30:54Z INFO  stock item reserved, 94 left
+2027-02-03T09:32:42Z INFO  http GET /orders 200 137 ms
+2027-02-03T09:34:15Z INFO  http GET /cart 200 71 ms
+2027-02-03T09:36:20Z ERROR checkout: TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31), order=5182 coupon=SPRING10
+2027-02-03T09:36:30Z INFO  http POST /login 200 30 ms
+2027-02-03T09:37:02Z ERROR checkout: TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31), order=5182 coupon=SPRING10
+2027-02-03T09:38:47Z INFO  checkout: paid, order=5182
+2027-02-03T09:38:59Z INFO  stock item reserved, 223 left
+2027-02-03T09:40:19Z INFO  http GET /search 200 240 ms
+2027-02-03T09:42:18Z INFO  stock item reserved, 188 left
+2027-02-03T09:44:56Z INFO  http POST /login 200 225 ms
+2027-02-03T09:46:48Z INFO  stock item reserved, 57 left
+2027-02-03T09:48:26Z INFO  http GET /orders 200 161 ms
+2027-02-03T09:50:18Z INFO  http GET /orders 200 123 ms
+2027-02-03T09:52:10Z INFO  http GET /cart 200 86 ms
+2027-02-03T09:54:16Z INFO  http GET /search 200 28 ms
+2027-02-03T09:56:02Z INFO  http GET /orders 200 168 ms
+2027-02-03T09:58:17Z INFO  stock item reserved, 144 left
+2027-02-03T10:00:41Z INFO  http GET /orders 200 187 ms
+2027-02-03T10:02:21Z INFO  http GET /cart 200 180 ms
+2027-02-03T10:04:12Z INFO  http GET /search 200 113 ms
+2027-02-03T10:05:44Z ERROR search: index is locked, tried again after 200 ms
+2027-02-03T10:06:58Z INFO  http GET /cart 200 170 ms
+2027-02-03T10:08:40Z INFO  http GET /orders 200 78 ms
+2027-02-03T10:10:11Z INFO  http POST /login 200 119 ms
+2027-02-03T10:12:47Z INFO  stock item reserved, 90 left
+2027-02-03T10:14:40Z INFO  stock item reserved, 58 left
+2027-02-03T10:16:57Z INFO  http POST /login 200 33 ms
+2027-02-03T10:18:53Z INFO  http GET /search 200 189 ms
+2027-02-03T10:20:14Z INFO  http POST /login 200 203 ms
+2027-02-03T10:22:37Z INFO  stock item reserved, 228 left
+2027-02-03T10:24:15Z INFO  http GET /search 200 92 ms
+2027-02-03T10:26:59Z INFO  http GET /cart 200 82 ms

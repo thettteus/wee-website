@@ -1,0 +1,64 @@
+.mark {
+  flex: none;
+  width: 28px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-border-strong);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  /* As the mark of an AI step: ink with lime in the light, and the other way round in the dark. */
+  &[data-state='Done'] {
+    fill: var(--color-ai);
+    stroke: var(--color-ai);
+
+    & path {
+      fill: none;
+      stroke: var(--color-ai-contrast);
+      stroke-width: 2.4;
+      stroke-dasharray: 1;
+    }
+  }
+
+  &[data-state='In progress'] rect + rect {
+    stroke: light-dark(var(--color-text), var(--color-accent));
+    stroke-width: 2.6;
+    stroke-dasharray: 30 70;
+  }
+
+  /* The days. */
+  &[data-state='Backlog'] path + path {
+    stroke-width: 2.4;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mark[data-state='In progress'] rect + rect {
+    animation: round 1.8s linear infinite;
+  }
+
+  /* Each box is checked as it comes into the window. */
+  @supports (animation-timeline: view()) {
+    .mark[data-state='Done'] path {
+      animation: check linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 16%;
+    }
+  }
+}
+
+@keyframes round {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+@keyframes check {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

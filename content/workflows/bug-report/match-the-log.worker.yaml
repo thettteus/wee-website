@@ -1,0 +1,35 @@
+id: match-the-log
+version: 1.0.0
+description: Finds the errors in the log that belong to a customer's message.
+objective: Find which errors in the log belong to the problem in a customer's message.
+constraints:
+  - Use only the message and the errors you are given.
+  - An error belongs to the message if it has the same order number.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: The error behind the message.
+  rules:
+    - line is the first error that belongs to the message, copied character by character. It is "none" if no error does.
+    - times is how many errors with the same order number there are.
+    - place is the file and the line number in that error, such as src/cart.ts:12, or "not said".
+    - code is the name of the function in that error, or "not said".
+  successCriteria:
+    - Searching the log for line finds it.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [line, times, place, code]
+    properties:
+      line: { type: string, maxLength: 300 }
+      times: { type: integer, minimum: 0, maximum: 100 }
+      place: { type: string, maxLength: 80 }
+      code: { type: string, maxLength: 60 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 700

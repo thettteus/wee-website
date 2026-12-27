@@ -1,0 +1,3087 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 2d784ab..61f4225 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -90,8 +90,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Thi
+   when Run activity opens.
+ - A long workflow goes on in a second row when the window cannot show it whole in one, not always after six
+   steps, and only the steps before a written condition stand further apart.
+-- A review keeps its question and its buttons on the screen while you scroll what it is about, and takes the
+-  height of a short window. Once you decide, the panel gives the canvas its room back.
++- A review opens beside the canvas, where the settings of a step do, and no longer inside Run activity. It keeps its
++  question and its buttons on the screen while you scroll what it is about. Close it to decide later: it waits on the
++  card of its step. The canvas brings that step into view, and goes back once you decide.
++- Run activity is one line that says how the run goes, with **Cancel** or **Resume**. It opens, closes and changes tab
++  only when you do it. History keeps up with the run on screen.
++- A step that a cancel stopped reads as cancelled, not as failed.
+ - Steps stand out from the canvas. An AI step takes the opposite tone of the theme, dark on light and light on
+   dark, and a tool step has an icon colored by what it does. Each card says what the step does,
+   or what it still needs.
+diff --git a/docs/PHASE-2-PLAN.md b/docs/PHASE-2-PLAN.md
+index 35be52e..e1f11e2 100644
+--- a/docs/PHASE-2-PLAN.md
++++ b/docs/PHASE-2-PLAN.md
+@@ -1153,6 +1153,10 @@ Tasks (each its own reviewed commit):
+       owner on 2026-12-23): a run and a panel for each workflow, a conversation for each workflow that shows what
+       the model does, edits inside a diff, actions on each finding, and Back, Forward and reload. Built; waits for
+       the owner's review.
++- [ ] One line for a run, and the review beside the canvas (REQ-UI-22, REQ-UI-30, REQ-UI-61, REQ-NOTIFY-02,
++      requested by the owner on 2026-12-25): Run activity opens only when a person opens it and never carries the
++      review, one set of words for how a run stands, and a cancelled step told apart from a failed one. Built; waits
++      for the owner's review.
+ - Replaced on 2026-12-23: the data-first home (REQ-UI-40) by the run charts of REQ-UI-44.
+ - Resolved: hiding the Evaluations view (REQ-UI-41). `wee eval` and the app both produce reports now.
+ 
+diff --git a/docs/spec/notifications.md b/docs/spec/notifications.md
+index fa4ac61..ebde770 100644
+--- a/docs/spec/notifications.md
++++ b/docs/spec/notifications.md
+@@ -22,7 +22,9 @@ any notification, heartbeat, or progress entry to the append-only, hash-chained
+ When a subscribed condition occurs, the UI shall present it as a transient toast and retain it in a
+ persistent, dismissible notification list. The toast shall leave on Esc, on a press anywhere outside it, or
+ by itself, except that a run waiting for a person keeps its toast until the review is answered; its item stays
+-unread in the list, and leaves it with the answer. While that review is on screen, the UI shall not show the toast that points to it. The list shall close on Esc or on a press outside it. An item shall open its run, and a
++unread in the list, and leaves it with the answer. The Editor says itself that its run waits or has ended, so while
++the person has it on screen these go to the list as read, without a toast. A toast shall not cover the panel that is
++open beside the canvas. The list shall close on Esc or on a press outside it. An item shall open its run, and a
+ removed item shall not come back.
+ - Notices shall cover every run the UI follows, not only the one on screen. Each shall name the workflow as its tab
+   does, and open the workflow that has the run.
+diff --git a/docs/spec/ui.md b/docs/spec/ui.md
+index dcf4bca..870a77e 100644
+--- a/docs/spec/ui.md
++++ b/docs/spec/ui.md
+@@ -283,12 +283,11 @@ When a run records results, the UI shall explain how to open them from the canva
+ ### REQ-UI-22 — Responsive workspace hierarchy
+ The UI shall group workflow actions separately from workspace utilities and keep workflow details and
+ run activity reachable on narrow screens in either theme.
+-Before an execution starts, run activity shall stay collapsed while keeping History reachable.
+-The UI shall reveal activity when it receives a started execution, or when the user opens the panel.
+-A pending connection or background audit fetch shall not expand it. The Inspector shall
+-open when a node is selected or the user requests workflow details.
++Run activity shall be one line under the canvas: History before a run, then how the run goes, how many steps are
++done, and what stops it or goes on with it. Only the user shall open it, close it, or change its tab. The
++canvas already shows the run. The Inspector shall open when a node is selected or the user requests workflow details.
+ - **Delivered by:** M2.15. **Verified by:** `Toolbar.test.tsx` action groups, `App.test.tsx` idle layout
+-  and inspector controls, `App.live.test.tsx` idle connection and execution start, and `liveStore.test.ts`
++  and inspector controls, `App.live.test.tsx` the line of a run, and `liveStore.test.ts`
+   audit completion after tab close. The full responsive and keyboard walkthrough remains pending.
+ 
+ ### REQ-UI-23 — Workspace entry, tab labels, and guided tour
+@@ -368,8 +367,8 @@ its commands or calls and what each one does.
+   (`core/docs.test.ts`, `DocsView.test.tsx`).
+ 
+ ### REQ-UI-30 — Approval review
+-When an execution pauses at an approval checkpoint, the UI shall open run activity, mark the paused node on
+-the canvas as waiting for a decision, notify the user, and show a review panel. The panel shall show the
++When an execution pauses at an approval checkpoint, the UI shall mark the paused node on the canvas as waiting
++for a decision, bring it into view, and show a review panel beside the canvas. The panel shall show the
+ operation, the affected paths or request, the complete proposed change (a diff for file writes), and the
+ remaining budget, and shall offer approve, request changes with required feedback when the checkpoint has a
+ revision target and rounds remain, and reject with an optional reason.
+@@ -380,12 +379,16 @@ revision target and rounds remain, and reject with an optional reason.
+ - When the workflow is saved in the library, the panel shall offer to let the approval stand (REQ-RUNTIME-11). It
+   shall name the one action that would no longer ask, and say when the text of a file would go unread.
+ - What the person typed or changed shall stay while they look at something else, until the review is decided.
+-- The question and its buttons shall stay on the screen while what is reviewed scrolls. On a phone the whole panel
+-  scrolls. Once the review is decided, the panel shall give the canvas its room back, to watch the run.
+-- The panel shall be on the Timeline tab. The other tabs of Run activity shall say in one line that a review waits,
+-  and lead to it.
+-- **Rationale:** the M2.5 decision strip was easy to miss and truncated the change it asked about.
+-- **Delivered by:** M2.19; edits in M2.18. **Verified by:** `ui/src/components/ReviewPanel.test.tsx`,
++- The question and its buttons shall stay on the screen while what is reviewed scrolls. On a low phone only the
++  buttons stay, so that there is room to read. Once the review is decided, the canvas shall have its room back and
++  stand where it was before.
++- The panel shall stand where the settings of a step do, and shall not take their place while they are open: a
++  line over them then leads to it. Put aside, the review shall wait on the card of its step. On the page of a run
++  it shall stand beside every tab. Run activity shall not carry it.
++- **Rationale:** the M2.5 decision strip was easy to miss and truncated the change it asked about. Inside Run
++  activity (M2.19) the review covered the canvas, moved the tabs of who was reading, and shared its place with the
++  controls of the run (owner decision, 2026-12-25).
++- **Delivered by:** M2.19; edits, and its place beside the canvas, in M2.18. **Verified by:** `ui/src/components/ReviewPanel.test.tsx`,
+   `ui/src/components/DiffView.test.tsx`,
+   `ui/src/core/notifications.test.ts`, `ui/src/liveStore.test.ts`, and a browser pass against `wee serve`
+   (request changes, revised proposal, approve; see PHASE-2-PLAN.md M2.19).
+@@ -628,10 +631,11 @@ page on screen is not a place of its own. A place whose run is gone from the ser
+ ### REQ-UI-61 — Every window size, and a way out of an error
+ Every view, panel, and dialog shall work from a 320-pixel-wide phone to a wide monitor, in a low window, and while
+ the window changes size: each control in reach, no text cut without a sign, and no page that scrolls sideways.
+-- The canvas, the step panel, and the assistant shall sit side by side, with Run activity under the canvas. Where
+-  there is no room for the canvas and the step panel together, the panel shall take the place of the canvas until
+-  it is closed.
+-- A change of size shall keep the selected step in view, what the person typed, and their place in a list or a
++- The canvas, the step panel or the review, and the assistant shall sit side by side, with Run activity under the
++  canvas. Where there is no room for the canvas and that panel together, the panel shall take the place of the
++  canvas until it is closed. Where an open Run activity leaves the canvas low, the canvas shall show the whole
++  workflow smaller, without its tools.
++- A change of size shall keep the step that is selected, or that waits, in view, what the person typed, and their place in a list or a
+   conversation. The canvas shall frame the workflow again only while the person has not moved it.
+ - If the UI itself stops on an error, then it shall show what happened, with a way to copy it and to reload,
+   instead of a blank page.
+@@ -652,7 +656,7 @@ The Orchestrator shall chart the most recent finished runs. It shall open with t
+ the result of each run in order. One flow shall follow them from workflow to
+ result or, for failed runs, to the reason, measured in runs, spend, or working time. Beside it, the UI shall
+ show the spend and time of each run, the cost of a successful run, the spend by step, the time split between
+-AI steps, tools, and waiting for approval, and the share of money and time spent on failed runs. Each workflow
++AI steps, tools, and waiting for review, and the share of money and time spent on failed runs. Each workflow
+ shall have one line with the outcome of each run, how many succeeded, the typical working time, and the spend.
+ A chart shall lead with what it shows, such as the reason behind most failures, and name a reason or a
+ workflow only when it stands out. Selecting a workflow shall
+@@ -686,7 +690,7 @@ with too few cases shall say so in place of a result.
+ ### REQ-UI-47 — A run on its own page
+ A run that fills the Editor shall open with its outcome in words, when it ran, how long it took and how long
+ it waited for a review, its steps done, spend, and tokens. The timeline shall place every step on the time of
+-the run, with one bar for each time the step ran, and AI steps, tools, and waiting for approval told apart by a
++the run, with one bar for each time the step ran, and AI steps, tools, and waiting for review told apart by a
+ key. Selecting a step shall show
+ its output or its error beside the steps, or below them where there is no room, and a failed run shall open
+ on the step that failed.
+diff --git a/ui/README.md b/ui/README.md
+index e6be567..d73551c 100644
+--- a/ui/README.md
++++ b/ui/README.md
+@@ -12,8 +12,10 @@ One workspace with workflow tabs, run tabs, and a home screen when no workflow i
+ - **Inspector** (right, on demand) — select a node or use **Details** to view workflow metadata and its limits.
+   Edited AI steps are checked against `schemas/worker.schema.json`, the exact file the engine validates
+   against (imported via the `@schemas` alias, never hand-copied).
+-- **Run activity** (bottom) — starts as a compact bar with History access and opens when execution starts
+-  or when requested.
++- **Review** (right, while a run waits) — the change to approve, reject, or send back, in the place of the
++  Inspector. Closed, it waits on the card of its step.
++- **Run activity** (bottom) — one line that says how the run goes, or leads to History. It opens only when
++  requested.
+   Timeline places each step on the run's time and shows its output. Logs shows filterable recorded events.
+   Metrics shows cost, time, tokens, reused results and problems, by step. History opens previous executions, including after the service restarts.
+ - **⌘K command palette** — export, validate, add nodes, jump to a node. Rename the selected tab by double
+diff --git a/ui/src/App.live.test.tsx b/ui/src/App.live.test.tsx
+index 3ff6d23..1a314aa 100644
+--- a/ui/src/App.live.test.tsx
++++ b/ui/src/App.live.test.tsx
+@@ -1,4 +1,4 @@
+-import { act, fireEvent, render, screen } from '@testing-library/react'
++import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+ import { beforeEach, describe, expect, it } from 'vitest'
+ 
+ import App from './App'
+@@ -129,6 +129,9 @@ function start(live: LiveState, id = execId) {
+   })
+ }
+ 
++const openActivity = () =>
++  fireEvent.click(screen.getByRole('button', { name: /^Run activity/ }))
++
+ const update = (live: LiveState) =>
+   act(() =>
+     useLive.setState((s) => ({ live, tabs: s.tabs.map((t) => ({ ...t, live })) })),
+@@ -147,29 +150,72 @@ describe('live execution renders end to end', () => {
+     expect(screen.queryByText('done')).not.toBeInTheDocument()
+   })
+ 
+-  it('reveals activity for a new run and honors collapse while that same run updates', () => {
++  it('says how a run goes on one line, and opens only when a person opens it', () => {
+     render(<App />)
+     const activity = screen.getByRole('button', { name: 'Run activity' })
+-    const live = reduceAll(fullRun, ['a', 'b'])
+-    expect(activity).toHaveAttribute('aria-expanded', 'false')
+ 
+-    start(live)
+-    expect(activity).toHaveAttribute('aria-expanded', 'true')
+-    fireEvent.click(activity)
+-    update({ ...live, totalTokens: 20 })
++    start(reduceAll(fullRun.slice(0, 2), ['a', 'b']))
++    expect(activity).toHaveAttribute('aria-expanded', 'false')
++    expect(activity).toHaveAccessibleName(/^Run activity: Running.* 0 of 2 steps$/)
++    update(reduceAll(fullRun, ['a', 'b']))
++    expect(activity).toHaveAccessibleName('Run activity: Succeeded in < 1s')
+     expect(activity).toHaveAttribute('aria-expanded', 'false')
+ 
+-    start({ ...live, executionId: 'another-run' }, 'another-run')
++    // Opened, it stays on the tab the person reads, for the next run too.
++    openActivity()
++    fireEvent.click(screen.getByRole('button', { name: 'logs' }))
++    start(reduceAll(fullRun.slice(0, 2), ['a', 'b']), 'another-run')
+     expect(activity).toHaveAttribute('aria-expanded', 'true')
++    expect(screen.getByRole('button', { name: 'logs' })).toHaveAttribute('aria-pressed', 'true')
++  })
++
++  it('puts the review beside the canvas, after what the person has open there', async () => {
++    render(<App />)
++    const waiting = reduceAll(
++      [
++        ...fullRun.slice(0, 6),
++        evt({
++          type: 'ApprovalRequested',
++          nodeId: 'b',
++          payload: { checkpointId: 'cp1', mutation: { summary: 'run echo' } },
++        }),
++        evt({ type: 'ExecutionFinished', payload: { state: 'paused' } }),
++      ],
++      ['a', 'b'],
++    )
++    const review = () => screen.queryByRole('region', { name: 'Review' })
++    // The canvas library hides a step until it has measured it, which it cannot here.
++    const card = () => document.querySelector('.step-card-review')!
++    act(() => useWorkspace.getState().selectNode('a'))
++    start(waiting)
++    // The settings of a step are not taken away from who writes in them.
++    expect(review()).toBeNull()
++    expect(screen.getByRole('button', { name: /^Run activity: Paused at B 1 of 2/ })).toBeVisible()
++
++    // A line over them leads to it, and nothing lies over the canvas.
++    expect(document.querySelector('.notification-toast')).toBeNull()
++    fireEvent.click(within(document.querySelector('.review-waits')!).getByRole('button', { name: 'Review' }))
++    expect(review()).toBeVisible()
++    expect(document.querySelector('.review-waits')).toBeNull()
++    expect(useWorkspace.getState().selectedNodeId).toBeNull()
++    await waitFor(() => expect(review()).toHaveFocus())
++
++    // Put aside, it waits on the card of its step.
++    fireEvent.click(screen.getByRole('button', { name: 'Close review' }))
++    expect(review()).toBeNull()
++    expect(card()).toHaveFocus()
++    fireEvent.click(card())
++    fireEvent.keyDown(document.body, { key: 'Escape' })
++    expect(review()).toBeNull()
++    act(() => useWorkspace.getState().selectNode('a'))
++    expect(document.querySelector('.review-waits')).toBeNull()
+   })
+ 
+   it('says the run is opening until its first event arrives', () => {
+     render(<App />)
++    openActivity()
+     start(emptyLive(['a', 'b']))
+-    expect(screen.getByRole('button', { name: 'Run activity' })).toHaveAttribute(
+-      'aria-expanded',
+-      'true',
+-    )
++    fireEvent.click(screen.getByRole('button', { name: 'timeline' }))
+     expect(screen.getByText('Opening the run…')).toBeInTheDocument()
+ 
+     update(reduceAll(fullRun.slice(0, 1), ['a', 'b']))
+@@ -193,6 +239,7 @@ describe('live execution renders end to end', () => {
+     render(<App />)
+ 
+     start(reduceAll(fullRun, ['a', 'b']))
++    openActivity()
+ 
+     // Both nodes succeeded (neither was a cache hit) — WorkflowNode badges.
+     expect(screen.getAllByText('done')).toHaveLength(2)
+@@ -202,8 +249,6 @@ describe('live execution renders end to end', () => {
+     // The running-cost ticker in the Timeline header.
+     expect(screen.getByText('$0.0200')).toBeInTheDocument()
+     expect(screen.getByLabelText('Run usage')).toHaveTextContent('Tokens10')
+-    expect(screen.getByText('succeeded')).toBeInTheDocument()
+-
+     // Logs tab shows the raw event stream (also the type-filter <select>'s own
+     // options, hence getAllByText — the log row itself is a <span>).
+     fireEvent.click(screen.getByRole('button', { name: 'logs' }))
+@@ -218,6 +263,7 @@ describe('live execution renders end to end', () => {
+     render(<App />)
+ 
+     start(reduceAll(fullRun, ['a', 'b']))
++    openActivity()
+ 
+     expect(
+       screen.getByText(/Select a step to see its output/),
+@@ -252,6 +298,7 @@ describe('live execution renders end to end', () => {
+       }),
+     ]
+     start(reduceAll(events, ['a', 'b']))
++    openActivity()
+ 
+     expect(screen.getAllByText('cache hit')).not.toHaveLength(0)
+     expect(screen.getByLabelText('Run usage')).toHaveTextContent('Saved$0.0500')
+diff --git a/ui/src/App.tsx b/ui/src/App.tsx
+index 25acec3..4709200 100644
+--- a/ui/src/App.tsx
++++ b/ui/src/App.tsx
+@@ -18,6 +18,8 @@ import { Inspector } from './components/Inspector'
+ import { NotificationCenter } from './components/NotificationCenter'
+ import { Orchestrator } from './components/Orchestrator'
+ import { ResizeHandle } from './components/ResizeHandle'
++import { ReviewPanel } from './components/ReviewPanel'
++import { RunMark } from './components/RunMark'
+ import { SettingsModal, type SettingsPane } from './components/SettingsModal'
+ import { TabBar } from './components/TabBar'
+ import { TemplateGallery } from './components/TemplateGallery'
+@@ -34,6 +36,7 @@ import { views, type WorkspaceView } from './core/views'
+ import { useKept } from './kept'
+ import { useLive } from './liveStore'
+ import { useLocalModels } from './modelSelection'
++import { DETAILS_OF, showReview, useAside, usePending } from './review'
+ import {
+   type ActivityView,
+   connectSessions,
+@@ -100,7 +103,8 @@ export default function App() {
+   if (!visited.includes(workspaceView)) setVisited([...visited, workspaceView])
+   const [requestedRun, setRequestedRun] = useState<{ server: string; documentId: string } | null>(null)
+   const [tourStep, setTourStep] = useState<number | null>(null)
+-  const [workflowDetailsFor, setWorkflowDetailsFor] = useState<string | null>(
++  const [workflowDetailsFor, setWorkflowDetailsFor] = useKept<string | null>(
++    DETAILS_OF,
+     null,
+   )
+   const importInputRef = useRef<HTMLInputElement>(null)
+@@ -119,13 +123,19 @@ export default function App() {
+     280,
+     640,
+   )
++  const [reviewWidth, setReviewWidth] = usePersistedSize(
++    'wee.reviewWidth',
++    480,
++    360,
++    900,
++  )
+   const [timelineHeight, setTimelineHeight] = usePersistedSize(
+     'wee.timelineHeight',
+-    192,
+-    120,
++    Math.min(340, Math.round(window.innerHeight * 0.45)),
++    160,
+     600,
+   )
+-  const [inspectorMaximized, setInspectorMaximized] = useState(false)
++  const [sideMaximized, setSideMaximized] = useState(false)
+   const selectedNodeId = useWorkspace((s) => s.selectedNodeId)
+   const activeDocumentId = useWorkspace((s) => s.activeDocumentId)
+   const runOnly = workspaceView === 'workflow' && page !== undefined
+@@ -135,6 +145,13 @@ export default function App() {
+   const detailsOpen =
+     selectedNodeId !== null ||
+     (activeDocumentId !== null && activeDocumentId === workflowDetailsFor)
++  // Beside the canvas stands what the person opened, else what the run on it
++  // asks of them. Put aside, it waits on the card of its step.
++  const pending = usePending()
++  const [reviewAside, setReviewAside] = useAside(pending?.id)
++  const reviewDue = pending !== null && !runOnly && !reviewAside
++  const reviewOpen = reviewDue && !detailsOpen
++  const sideOpen = detailsOpen || reviewOpen
+ 
+   // Something in the app has a request for AI ready to read and send.
+   const onAsked = useEffectEvent(() => showAssistant(true))
+@@ -236,11 +253,21 @@ export default function App() {
+ 
+   function closeDetails() {
+     setWorkflowDetailsFor(null)
+-    setInspectorMaximized(false)
++    setSideMaximized(false)
+     selectNode(null)
+     detailsButtonRef.current?.focus()
+   }
+ 
++  function putReviewAside() {
++    flushSync(() => {
++      setReviewAside(true)
++      setSideMaximized(false)
++    })
++    window.document
++      .querySelector<HTMLElement>('.step-card-review')
++      ?.focus({ preventScroll: true })
++  }
++
+   // Back from a run: to the view that opened it, or to the workflow's canvas.
+   const origin = runOrigin?.run === page ? runOrigin : null
+   const leaveRun = origin
+@@ -253,6 +280,7 @@ export default function App() {
+     : activeDocumentId !== null
+       ? () => transition(leavePage, 'back')
+       : undefined
++  useEscape(reviewOpen && workspaceView === 'workflow', putReviewAside)
+   useEscape(detailsOpen && workspaceView === 'workflow' && !runOnly, closeDetails)
+   useEscape(dockOpen && session.maximized && !runOnly, () =>
+     editSession({ maximized: false }),
+@@ -279,6 +307,7 @@ export default function App() {
+       leavePage()
+       placeRun(id, owner)
+       showView('workflow')
++      showReview()
+     })
+   }
+ 
+@@ -303,9 +332,9 @@ export default function App() {
+       className={`app-shell token-shell${workspaceView === 'workflow' && !runOnly ? ' canvas-grid' : ''}`}
+       style={
+         {
+-          '--inspector-width': inspectorMaximized
++          '--inspector-width': sideMaximized
+             ? '70cqw'
+-            : `min(${inspectorWidth}px, 55cqw)`,
++            : `min(${detailsOpen ? inspectorWidth : reviewWidth}px, 55cqw)`,
+         } as CSSProperties
+       }
+     >
+@@ -326,7 +355,7 @@ export default function App() {
+         onToggleTheme={theme.toggleTheme}
+         notificationsSlot={
+           <NotificationCenter
+-            reviewShown={dockOpen || runOnly}
++            runShown={workspaceView === 'workflow'}
+             onOpenRun={openNoticed}
+           />
+         }
+@@ -400,7 +429,8 @@ export default function App() {
+       >
+         <main
+           className="workspace-canvas min-w-0 flex-1"
+-          data-details-open={detailsOpen}
++          data-details-open={sideOpen}
++          data-reviewing={reviewOpen}
+           aria-label="Canvas"
+         >
+           <Canvas
+@@ -412,22 +442,36 @@ export default function App() {
+             onOpenHistory={showHistory}
+             onOpenSettings={() => setSettingsOpen(true)}
+             onWatchBranch={() => setWatchesOpen(true)}
++            waiting={pending?.nodeId}
+           />
+         </main>
+-        {detailsOpen && !inspectorMaximized && (
++        {sideOpen && !sideMaximized && (
+           <div className="hidden md:contents">
+             <ResizeHandle
+               axis="x"
+-              onDelta={(d) => setInspectorWidth(inspectorWidth - d)}
++              onDelta={(d) =>
++                detailsOpen
++                  ? setInspectorWidth(inspectorWidth - d)
++                  : setReviewWidth(reviewWidth - d)
++              }
+             />
+           </div>
+         )}
+         <div
+           id="workflow-details"
+           className="inspector-dock"
+-          hidden={!detailsOpen}
+-          data-maximized={inspectorMaximized}
++          hidden={!sideOpen}
++          data-maximized={sideMaximized}
+         >
++          {reviewDue && detailsOpen && (
++            <div className="review-waits">
++              <RunMark state="paused" />
++              <p className="review-panel-state">Waiting for your review</p>
++              <button type="button" onClick={showReview}>
++                Review
++              </button>
++            </div>
++          )}
+           {detailsOpen && (
+             <Inspector
+               width="100%"
+@@ -438,9 +482,22 @@ export default function App() {
+               }
+               actions={
+                 <PanelActions
+-                  maximized={inspectorMaximized}
++                  what="details"
++                  maximized={sideMaximized}
+                   onClose={closeDetails}
+-                  onToggleMaximize={() => setInspectorMaximized((m) => !m)}
++                  onToggleMaximize={() => setSideMaximized((m) => !m)}
++                />
++              }
++            />
++          )}
++          {reviewOpen && (
++            <ReviewPanel
++              actions={
++                <PanelActions
++                  what="review"
++                  maximized={sideMaximized}
++                  onClose={putReviewAside}
++                  onToggleMaximize={() => setSideMaximized((m) => !m)}
+                 />
+               }
+             />
+@@ -621,22 +678,25 @@ export default function App() {
+ }
+ 
+ function PanelActions({
++  what,
+   maximized,
+   onClose,
+   onToggleMaximize,
+ }: {
++  what: 'details' | 'review'
+   maximized: boolean
+   onClose: () => void
+   onToggleMaximize: () => void
+ }) {
++  const size = maximized ? `Restore ${what} width` : `Expand ${what}`
+   return (
+     <div className="flex items-center gap-1">
+       <button
+         type="button"
+-        className="icon-button hidden md:grid"
++        className="icon-button panel-size"
+         onClick={onToggleMaximize}
+-        title={maximized ? 'Restore details width' : 'Expand details'}
+-        aria-label={maximized ? 'Restore details width' : 'Expand details'}
++        title={size}
++        aria-label={size}
+       >
+         <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
+           <path
+@@ -653,8 +713,8 @@ function PanelActions({
+         type="button"
+         className="icon-button"
+         onClick={onClose}
+-        title="Close details"
+-        aria-label="Close details"
++        title={what === 'review' ? 'Decide later' : 'Close details'}
++        aria-label={`Close ${what}`}
+       >
+         <CrossIcon />
+       </button>
+diff --git a/ui/src/components/Canvas.test.tsx b/ui/src/components/Canvas.test.tsx
+index 0c964c7..322135c 100644
+--- a/ui/src/components/Canvas.test.tsx
++++ b/ui/src/components/Canvas.test.tsx
+@@ -335,6 +335,8 @@ describe('Canvas', () => {
+     // A step in clear view moves nothing. Under a panel or the dock, it comes out.
+     const view = { x: 100, y: 200, zoom: 1 }
+     expect(viewWithStep(row(3)[1], view, 1400, 800)).toBe(view)
++    // No further than it takes: the step stands next to the panel, after the ones before it.
++    expect(viewWithStep(row(3)[2], view, 900, 800)).toEqual({ x: 900 - 96 - 880, y: 200, zoom: 1 })
+     for (const [width, height] of [[500, 800], [1400, 240], [390, 740]]) {
+       const moved = viewWithStep(row(3)[2], view, width, height)
+       expect(moved.x + 640).toBeGreaterThanOrEqual(20)
+diff --git a/ui/src/components/Canvas.tsx b/ui/src/components/Canvas.tsx
+index 49a0a0e..335ecf2 100644
+--- a/ui/src/components/Canvas.tsx
++++ b/ui/src/components/Canvas.tsx
+@@ -55,6 +55,7 @@ export function Canvas({
+   onOpenHistory,
+   onOpenSettings,
+   onWatchBranch,
++  waiting,
+ }: {
+   onDraft?: () => void
+   onBrowseTemplates?: () => void
+@@ -64,6 +65,8 @@ export function Canvas({
+   onOpenHistory?: () => void
+   onOpenSettings?: () => void
+   onWatchBranch?: () => void
++  /** The step that waits for the person. */
++  waiting?: string
+ }) {
+   const nodes = useWorkspace((s) => s.nodes)
+   const documentId = useWorkspace((s) => s.activeDocumentId)
+@@ -201,7 +204,7 @@ export function Canvas({
+         <Background color="transparent" gap={18} />
+         {nodes.length > MINIMAP_MIN_STEPS && <Overview />}
+         <CanvasToolbar />
+-        <OpeningView />
++        <OpeningView waiting={waiting} />
+         <FollowNewStep />
+       </ReactFlow>
+       <StepPicker onAskAI={onDraft} />
+@@ -393,15 +396,19 @@ const firstSteps = ['ai-step', 'list-files', 'run-command', 'get-url', 'git-diff
+ 
+ // The workflow opens where the person left it, else framed. When the space
+ // changes, such as when Run activity opens, it is framed again unless a person
+-// moved the canvas since, and the selected step stays in view.
+-function OpeningView() {
++// moved the canvas since. The step that is open or waits stays in view, and then
++// the canvas goes back to where it was.
++function OpeningView({ waiting }: { waiting?: string }) {
+   const flow = useReactFlow()
+   const documentId = useWorkspace((s) => s.activeDocumentId) ?? ''
+   const width = useStore((s) => s.width)
+   const height = useStore((s) => s.height)
++  const box = useStore((s) => s.domNode)
+   const framed = useRef<{
+     height: number
+     window: number
++    /** Before it made room for what a panel is about. */
++    home: Viewport
+     view: Viewport
+     until: number
+   } | null>(null)
+@@ -419,28 +426,34 @@ function OpeningView() {
+     },
+   })
+   useEffect(() => {
+-    if (!width || !height) return
++    // Behind another view the library makes up a size for it.
++    if (!width || !height || !box?.clientWidth) return
+     const last = framed.current
+     const { nodes, selectedNodeId } = useWorkspace.getState()
+     const left = sessionOf(documentId).viewport
+-    let view: Viewport
+-    if (left && last) view = flow.getViewport()
++    let home: Viewport
++    if (left && last) home = flow.getViewport()
+     // The steps may be somewhere else by now.
+-    else if (left && showsAStep(nodes, left, width, height)) view = left
++    else if (left && showsAStep(nodes, left, width, height)) home = left
+     // A panel beside the canvas takes some of its width and moves nothing.
+     else if (last?.height === height && last.window === window.innerWidth)
+-      view = last.view
+-    else view = openingViewport(nodes, width, height)
+-    const step = nodes.find((n) => n.id === selectedNodeId)
+-    if (step) view = viewWithStep(step, view, width, height)
++      home = last.home
++    else home = openingViewport(nodes, width, height)
++    const step = nodes.find((n) => n.id === (selectedNodeId ?? waiting))
++    const view = step ? viewWithStep(step, home, width, height) : home
+     framed.current = {
+       height,
+       window: window.innerWidth,
++      home,
+       view,
+       until: Date.now() + 400,
+     }
+-    void flow.setViewport(view, { duration: last ? 260 : 0 })
+-  }, [flow, documentId, width, height])
++    void flow.setViewport(view, {
++      duration: last ? 260 : 0,
++      // The other way zooms out and back in on the way.
++      interpolate: 'linear',
++    })
++  }, [flow, documentId, width, height, box, waiting])
+   return null
+ }
+ 
+@@ -454,6 +467,7 @@ function FollowNewStep() {
+     if (!step || !width) return
+     void flow.setViewport(viewWithStep(step, flow.getViewport(), width, height), {
+       duration: 300,
++      interpolate: 'linear',
+     })
+   })
+   // A step is not hidden while its part of the log is open.
+diff --git a/ui/src/components/Findings.test.tsx b/ui/src/components/Findings.test.tsx
+index 0ad9897..d3a695f 100644
+--- a/ui/src/components/Findings.test.tsx
++++ b/ui/src/components/Findings.test.tsx
+@@ -6,7 +6,6 @@ import type { Audit, NodeRecord } from '../core/audit'
+ import { emptyLive } from '../core/live'
+ import * as liveClient from '../liveClient'
+ import { useLive } from '../liveStore'
+-import { sessionOf } from '../sessions'
+ import { useWorkspace } from '../store'
+ import { ArtifactViewer } from './ArtifactViewer'
+ 
+@@ -112,7 +111,7 @@ describe('Findings', () => {
+ 
+     fireEvent.click(screen.getByRole('button', { name: 'Open the request' }))
+     expect(onLeave).toHaveBeenCalled()
+-    expect(sessionOf()).toMatchObject({ open: true, maximized: true })
++    expect(useWorkspace.getState().selectedNodeId).toBeNull()
+   })
+ 
+   it('dismisses one, counts the rest, and helps the reviewer learn from it', () => {
+diff --git a/ui/src/components/HistoryTable.test.tsx b/ui/src/components/HistoryTable.test.tsx
+index 726b35e..a38bae6 100644
+--- a/ui/src/components/HistoryTable.test.tsx
++++ b/ui/src/components/HistoryTable.test.tsx
+@@ -1,4 +1,4 @@
+-import { fireEvent, render, screen } from '@testing-library/react'
++import { act, fireEvent, render, screen } from '@testing-library/react'
+ import { beforeEach, describe, expect, it, vi } from 'vitest'
+ 
+ import { emptyLive } from '../core/live'
+@@ -54,6 +54,15 @@ describe('HistoryTable', () => {
+     expect(screen.getByText('4s')).toBeInTheDocument()
+   })
+ 
++  it('reads the list again when the run on screen goes on or ends', () => {
++    const loadExecutions = vi.fn(async () => undefined)
++    useLive.setState({ loadExecutions, live: { ...emptyLive(), state: 'paused' } })
++    render(<HistoryTable />)
++    expect(loadExecutions).toHaveBeenCalledTimes(1)
++    act(() => useLive.setState({ live: { ...emptyLive(), state: 'succeeded' } }))
++    expect(loadExecutions).toHaveBeenCalledTimes(2)
++  })
++
+   it('shows the executionsError and a placeholder for an empty list', () => {
+     useLive.setState({ executionsError: 'server unreachable' })
+     render(<HistoryTable />)
+diff --git a/ui/src/components/HistoryTable.tsx b/ui/src/components/HistoryTable.tsx
+index 311c44a..07d2e65 100644
+--- a/ui/src/components/HistoryTable.tsx
++++ b/ui/src/components/HistoryTable.tsx
+@@ -1,7 +1,7 @@
+ import { useEffect } from 'react'
+ 
+ import { duration, exactMoney } from '../core/chartData'
+-import { watchSubject, workflowLabel } from '../core/labels'
++import { watchSubject } from '../core/labels'
+ import { signal, type SignalKey } from '../core/status'
+ import { useKept } from '../kept'
+ import { useLive } from '../liveStore'
+@@ -29,6 +29,7 @@ export function HistoryTable({ page = false }: { page?: boolean }) {
+   const executionsError = useLive((s) => s.executionsError)
+   const loadExecutions = useLive((s) => s.loadExecutions)
+   const shown = useLive((s) => s.activeTabId)
++  const state = useLive((s) => s.live.state)
+   const nameOf = useWorkflowName()
+   const runOf = useLive((s) => s.live.workflow)
+   const path = useWorkspace((s) => s.fileName)
+@@ -54,7 +55,8 @@ export function HistoryTable({ page = false }: { page?: boolean }) {
+     if (!going) return
+     const timer = setInterval(() => void loadExecutions(), RUNNING_REFRESH_MS)
+     return () => clearInterval(timer)
+-  }, [loadExecutions, going])
++    // The run on screen may have gone on, or ended, since the list was read.
++  }, [loadExecutions, going, state])
+ 
+   function toggleSort(key: SortKey) {
+     if (key === sortKey) {
+@@ -153,7 +155,7 @@ export function HistoryTable({ page = false }: { page?: boolean }) {
+                 </th>
+                 <td>
+                   <span className="run-state" data-state={e.state}>
+-                    {workflowLabel(signal(e.state as SignalKey).label)}
++                    {signal(e.state as SignalKey).label}
+                   </span>
+                 </td>
+                 <td>{e.startedAt ? dateTime.format(new Date(e.startedAt)) : '—'}</td>
+diff --git a/ui/src/components/NotificationCenter.test.tsx b/ui/src/components/NotificationCenter.test.tsx
+index 1b468bc..2c4f564 100644
+--- a/ui/src/components/NotificationCenter.test.tsx
++++ b/ui/src/components/NotificationCenter.test.tsx
+@@ -104,7 +104,7 @@ describe('NotificationCenter', () => {
+           ])),
+       )
+       act(() => vi.advanceTimersByTime(60_000))
+-      expect(screen.getByText('Review needed')).toBeInTheDocument()
++      expect(screen.getByText('Waiting for your review')).toBeInTheDocument()
+     } finally {
+       vi.useRealTimers()
+     }
+@@ -131,7 +131,7 @@ describe('NotificationCenter', () => {
+           ])),
+       )
+       await act(async () => fade())
+-      expect(screen.getByText('Review needed')).toBeInTheDocument()
++      expect(screen.getByText('Waiting for your review')).toBeInTheDocument()
+     } finally {
+       Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+       vi.useRealTimers()
+@@ -144,15 +144,25 @@ describe('NotificationCenter', () => {
+         ev({ type: 'ApprovalRequested', nodeId: 'push', payload: { checkpointId: 'cp1' } }),
+         ev({ type: 'ExecutionFinished', payload: { state: 'paused' } }),
+       ]))
+-    const { rerender } = render(<NotificationCenter notificationApi={undefined} reviewShown />)
+-
+-    expect(
+-      await screen.findByRole('button', { name: 'Notifications, 1 unread' }),
+-    ).toBeInTheDocument()
+-    expect(screen.queryByText('Review needed')).not.toBeInTheDocument()
++    const { rerender } = render(<NotificationCenter notificationApi={undefined} runShown />)
++    await act(() => Promise.resolve())
++    expect(screen.queryByRole('status')).toBeNull()
+ 
++    // Seen once, it calls nobody back: it is in the list, and not as news.
+     rerender(<NotificationCenter notificationApi={undefined} />)
+-    expect(screen.getByText('Review needed')).toBeInTheDocument()
++    expect(screen.queryByRole('status')).toBeNull()
++    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
++    expect(screen.getByText('Waiting for your review')).toBeInTheDocument()
++  })
++
++  it('says nothing of how the run on screen ended, which the Editor says', async () => {
++    vi.spyOn(liveClient, 'fetchSettings').mockResolvedValue({})
++    follow(reduceAll([ev({ type: 'ExecutionFinished', payload: { state: 'failed' } })]))
++    render(<NotificationCenter notificationApi={undefined} runShown />)
++    await act(() => Promise.resolve())
++    expect(screen.queryByRole('status')).toBeNull()
++    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }))
++    expect(screen.getByRole('listitem')).toBeInTheDocument()
+   })
+ 
+   it('takes back the call for a review once it is answered', async () => {
+@@ -163,7 +173,7 @@ describe('NotificationCenter', () => {
+     ]
+     follow(reduceAll(waiting))
+     render(<NotificationCenter notificationApi={undefined} />)
+-    await screen.findByText('Review needed')
++    await screen.findByText('Waiting for your review')
+ 
+     act(() =>
+       follow(
+@@ -173,7 +183,7 @@ describe('NotificationCenter', () => {
+         ]),
+       ),
+     )
+-    expect(screen.queryByText('Review needed')).not.toBeInTheDocument()
++    expect(screen.queryByText('Waiting for your review')).not.toBeInTheDocument()
+     expect(bell()).toHaveAccessibleName('Notifications')
+     fireEvent.click(bell())
+     expect(screen.getByText('Nothing new')).toBeInTheDocument()
+@@ -211,10 +221,10 @@ describe('NotificationCenter', () => {
+     )
+     const onOpenRun = vi.fn()
+     // The review on screen is the one of the first run.
+-    render(<NotificationCenter notificationApi={undefined} onOpenRun={onOpenRun} reviewShown />)
++    render(<NotificationCenter notificationApi={undefined} onOpenRun={onOpenRun} runShown />)
+ 
+     expect(await screen.findByText('My demo · Push')).toBeInTheDocument()
+-    fireEvent.click(screen.getByRole('button', { name: /^Review needed/ }))
++    fireEvent.click(screen.getByRole('button', { name: /^Waiting for your review/ }))
+     expect(onOpenRun).toHaveBeenCalledExactlyOnceWith('exec-2')
+   })
+ 
+@@ -318,7 +328,7 @@ describe('NotificationCenter', () => {
+           ev({ type: 'ExecutionFinished', ...old, payload: { state: 'paused' } }),
+         ]))
+     })
+-    expect(await screen.findByText('Review needed')).toBeInTheDocument()
++    expect(await screen.findByText('Waiting for your review')).toBeInTheDocument()
+   })
+ 
+   it('uses browser notification only when enabled, granted, and unfocused', async () => {
+diff --git a/ui/src/components/NotificationCenter.tsx b/ui/src/components/NotificationCenter.tsx
+index 9aa1318..d415e83 100644
+--- a/ui/src/components/NotificationCenter.tsx
++++ b/ui/src/components/NotificationCenter.tsx
+@@ -1,4 +1,4 @@
+-import { useEffect, useMemo, useRef, useState } from 'react'
++import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+ import { createPortal } from 'react-dom'
+ 
+ import { pendingApproval } from '../core/approvals'
+@@ -20,18 +20,25 @@ import { RunMark } from './RunMark'
+ // The server's clock may run a little behind the browser's.
+ const CLOCK_SKEW_MS = 60_000
+ const TOAST_MS = 8_000
++// What the Editor says itself of the run on it.
++const said = new Set<NotificationEventKey>([
++  'approval-needed',
++  'finished',
++  'failed',
++  'cancelled',
++])
+ 
+ export function NotificationCenter({
+   notificationApi = globalThis.Notification as
+     BrowserNotificationAPI | undefined,
+   onOpenRun,
+-  reviewShown = false,
++  runShown = false,
+ }: {
+   notificationApi?: BrowserNotificationAPI
+   /** Opens the run an item is about, with its review if one waits. */
+   onOpenRun?: (executionId: string) => void
+-  /** The review of the run on screen is open, so nothing has to point at it. */
+-  reviewShown?: boolean
++  /** The Editor is on screen, so nothing has to point at its run. */
++  runShown?: boolean
+ }) {
+   const serverUrl = useLive((s) => s.serverUrl)
+   const settingsRevision = useLive((s) => s.settingsRevision)
+@@ -94,6 +101,14 @@ export function NotificationCenter({
+     return item === last && pendingApproval(run.live.events) !== null
+   })
+ 
++  /** The person is looking at what it says. */
++  const inView = (item: AppNotification) =>
++    runShown && item.executionId === onScreen && said.has(item.key)
++  const asItComes = useEffectEvent((item: AppNotification) => ({
++    ...item,
++    read: inView(item),
++  }))
++
+   // Every item this session has shown, so one that was removed stays removed.
+   const known = useRef(new Set<string>())
+   useEffect(() => {
+@@ -109,8 +124,10 @@ export function NotificationCenter({
+           notificationApi,
+         )
+       }
+-      setItems((prev) => [...fresh.toReversed(), ...prev].slice(0, 50))
+-      setToast(fresh.at(-1)!)
++      const news = fresh.toReversed().map(asItComes)
++      setItems((prev) => [...news, ...prev].slice(0, 50))
++      const unseen = news.find((item) => !item.read)
++      if (unseen) setToast(unseen)
+     })
+   }, [derived, notificationApi, settings.browserEnabled])
+ 
+@@ -131,10 +148,9 @@ export function NotificationCenter({
+   const showToast =
+     toast !== null &&
+     !open &&
++    !inView(toast) &&
+     (toast.key !== 'approval-needed' ||
+-      (about !== undefined &&
+-        pendingApproval(about.live.events) !== null &&
+-        !(reviewShown && about.id === onScreen)))
++      (about !== undefined && pendingApproval(about.live.events) !== null))
+   useEscape(showToast, hideToast)
+   useOutsidePress(showToast, toastRef, hideToast)
+   useEffect(() => {
+@@ -157,7 +173,7 @@ export function NotificationCenter({
+   })
+   useOutsidePress(open, root, closeList)
+ 
+-  const unread = items.filter((item) => !item.read).length
++  const unread = items.filter((item) => !item.read && !inView(item)).length
+ 
+   function toggleList() {
+     setItems((prev) => prev.map((item) => ({ ...item, read: true })))
+@@ -201,7 +217,8 @@ export function NotificationCenter({
+ 
+   return (
+     <>
+-      {/* On body: the dock's blur would otherwise hold it inside the dock. */}
++      {/* In the workspace, clear of the assistant: the dock's blur would
++          otherwise hold it inside the dock. */}
+       {showToast &&
+         createPortal(
+           <div
+@@ -221,7 +238,7 @@ export function NotificationCenter({
+               onDismiss={hideToast}
+             />
+           </div>,
+-          document.body,
++          document.querySelector('.workspace-column') ?? document.body,
+         )}
+       <div className="notification-slot" ref={root}>
+         <button
+diff --git a/ui/src/components/Orchestrator.tsx b/ui/src/components/Orchestrator.tsx
+index 265711c..688f415 100644
+--- a/ui/src/components/Orchestrator.tsx
++++ b/ui/src/components/Orchestrator.tsx
+@@ -38,7 +38,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
+ })
+ const states: Record<string, string> = {
+   running: 'Running',
+-  paused: 'Needs review',
++  paused: 'Waiting for review',
+   completed: 'Completed',
+   succeeded: 'Succeeded',
+   failed: 'Failed',
+diff --git a/ui/src/components/OrchestratorMetrics.test.tsx b/ui/src/components/OrchestratorMetrics.test.tsx
+index 4c3f780..6cfb72a 100644
+--- a/ui/src/components/OrchestratorMetrics.test.tsx
++++ b/ui/src/components/OrchestratorMetrics.test.tsx
+@@ -80,7 +80,7 @@ it('follows runs from workflow to result and cause, then what they cost', () =>
+     ),
+   ).toBeInTheDocument()
+   expect(screen.getByText('1 running')).toBeInTheDocument()
+-  expect(screen.getByText('1 waiting for approval')).toBeInTheDocument()
++  expect(screen.getByText('1 waiting for review')).toBeInTheDocument()
+ 
+   for (const node of [
+     'review 2',
+@@ -110,7 +110,7 @@ it('follows runs from workflow to result and cause, then what they cost', () =>
+     items(
+       within(screen.getByRole('region', { name: 'Time' })).getAllByRole('list')[0],
+     ),
+-  ).toEqual(['AI steps1m 1s · 90%', 'Tools2s · 3%', 'Waiting for approval5s · 7%'])
++  ).toEqual(['AI steps1m 1s · 90%', 'Tools2s · 3%', 'Waiting for review5s · 7%'])
+ 
+   // Oldest first, and each bar says what happened and opens its run.
+   const bars = within(
+diff --git a/ui/src/components/OrchestratorMetrics.tsx b/ui/src/components/OrchestratorMetrics.tsx
+index 0c74056..cd9c37a 100644
+--- a/ui/src/components/OrchestratorMetrics.tsx
++++ b/ui/src/components/OrchestratorMetrics.tsx
+@@ -54,8 +54,8 @@ const times = [
+     of: (run: ExecutionSummary) => run.toolMs ?? 0,
+   },
+   {
+-    label: 'Waiting for approval',
+-    phrase: 'waiting for approval',
++    label: 'Waiting for review',
++    phrase: 'waiting for review',
+     kind: 'wait',
+     of: (run: ExecutionSummary) => run.waitMs ?? 0,
+   },
+@@ -188,7 +188,7 @@ export function OrchestratorMetrics({
+         <ul className="run-now">
+           {running > 0 && <li data-state="running">{running} running</li>}
+           {waiting > 0 && (
+-            <li data-state="paused">{waiting} waiting for approval</li>
++            <li data-state="paused">{waiting} waiting for review</li>
+           )}
+           {workflow && (
+             <li>
+diff --git a/ui/src/components/ReviewPanel.test.tsx b/ui/src/components/ReviewPanel.test.tsx
+index bd2fcb5..cbe4b0c 100644
+--- a/ui/src/components/ReviewPanel.test.tsx
++++ b/ui/src/components/ReviewPanel.test.tsx
+@@ -5,7 +5,6 @@ import type { Audit } from '../core/audit'
+ import { emptyLive, type WFEvent } from '../core/live'
+ import * as liveClient from '../liveClient'
+ import { useLive } from '../liveStore'
+-import { editSession, sessionOf } from '../sessions'
+ import { DecisionHistory, ReviewPanel } from './ReviewPanel'
+ import { Timeline } from './Timeline'
+ 
+@@ -89,10 +88,7 @@ describe('ReviewPanel', () => {
+     expect(screen.getByText('write 12 bytes to main.go')).toBeInTheDocument()
+     expect(screen.getByText('$0.7500 left')).toBeInTheDocument()
+     expect(document.querySelector('.diff-code-insert')).toHaveTextContent('fixed()')
+-    expect(
+-      screen.getByText('Approval applies to this step only.'),
+-    ).toBeInTheDocument()
+-    await screen.findByText(/sends feedback to Fixer. 2 of 3 revisions left/)
++    await waitFor(() => expect(screen.getByRole('button', { name: 'Request changes' })).toBeEnabled())
+     fireEvent.click(screen.getByRole('button', { name: 'Approve this step' }))
+     expect(approve).toHaveBeenCalledWith('cp1', undefined, false)
+     expect(screen.queryByRole('checkbox')).toBeNull() // nowhere to keep it
+@@ -103,7 +99,6 @@ describe('ReviewPanel', () => {
+     const { approve } = seed([{ ...requested, payload: { ...requested.payload, mutation } }], 2, undefined, 'k1')
+     const first = render(<ReviewPanel />)
+     fireEvent.click(await screen.findByRole('checkbox', { name: "Don't ask again to write to main.go" }))
+-    expect(screen.queryByText('Approval applies to this step only.')).toBeNull()
+     expect(screen.getByText(/Later runs skip this review, whatever the text is/)).toBeInTheDocument()
+ 
+     first.unmount() // the choice stays while the person looks elsewhere
+@@ -136,18 +131,23 @@ describe('ReviewPanel', () => {
+     expect(await screen.findByRole('button', { name: 'Approve this step' })).toBeInTheDocument()
+   })
+ 
+-  it('goes back to the canvas once it is decided, and stays when it could not be', async () => {
++  it('leads to the run once it is decided, and stays when it could not be', async () => {
+     const { approve } = seed([requested])
+-    editSession({ open: true, maximized: true })
+-    render(<ReviewPanel />)
++    render(
++      <>
++        <ReviewPanel />
++        <Timeline collapsed onToggleCollapsed={() => {}} />
++      </>,
++    )
+     const button = screen.getByRole('button', { name: 'Approve this step' })
+     await waitFor(() => expect(button).toBeEnabled())
+     approve.mockRejectedValueOnce(new Error('The server is gone.'))
+     fireEvent.click(button)
+     await screen.findByText('The server is gone.')
+-    expect(sessionOf().maximized).toBe(true)
++    const run = screen.getByRole('button', { name: /^Run activity: Paused/ })
++    expect(run).not.toHaveFocus()
+     fireEvent.click(button)
+-    await waitFor(() => expect(sessionOf()).toMatchObject({ open: true, maximized: false }))
++    await waitFor(() => expect(run).toHaveFocus())
+   })
+ 
+   it('sends required feedback to the revision target', async () => {
+@@ -156,6 +156,7 @@ describe('ReviewPanel', () => {
+     const button = screen.getByRole('button', { name: 'Request changes' })
+     await waitFor(() => expect(button).toBeEnabled())
+     fireEvent.click(button)
++    expect(screen.getByText('2 of 3 revisions left.')).toBeInTheDocument()
+     const send = screen.getByRole('button', { name: 'Send to Fixer' })
+     expect(send).toBeDisabled()
+     fireEvent.change(screen.getByLabelText('What should Fixer change?'), {
+@@ -215,15 +216,14 @@ describe('ReviewPanel', () => {
+     expect(items[3]).toContain('Approved with edits')
+   })
+ 
+-  it('takes one line on the other tabs, which leads to it', () => {
++  it('is on the page of a run, over every tab, and never in Run activity', () => {
+     seed([requested])
+-    render(<Timeline />)
+-    const review = { name: 'Review required' }
+-    expect(screen.getByRole('region', review)).toBeVisible()
+-    fireEvent.click(screen.getByRole('button', { name: 'logs' }))
++    const review = { name: 'Review' }
++    const panel = render(<Timeline />)
+     expect(screen.queryByRole('region', review)).toBeNull()
+-    expect(screen.getByText('write 12 bytes to main.go')).toBeVisible()
+-    fireEvent.click(screen.getByRole('button', { name: 'Review' }))
++    panel.unmount()
++    render(<Timeline page={{ onShowStep: () => {} }} />)
++    fireEvent.click(screen.getByRole('button', { name: 'logs' }))
+     expect(screen.getByRole('region', review)).toBeVisible()
+   })
+ })
+diff --git a/ui/src/components/ReviewPanel.tsx b/ui/src/components/ReviewPanel.tsx
+index cce31d0..5f1bb27 100644
+--- a/ui/src/components/ReviewPanel.tsx
++++ b/ui/src/components/ReviewPanel.tsx
+@@ -1,4 +1,4 @@
+-import { useMemo, useState, type FormEvent } from 'react'
++import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+ 
+ import {
+   budgetLeft,
+@@ -14,7 +14,6 @@ import { useKept } from '../kept'
+ import type { ApprovalInfo } from '../liveClient'
+ import { useLive } from '../liveStore'
+ import { useApproval, useReviewForm } from '../review'
+-import { editSession } from '../sessions'
+ import { libraryChanged } from '../workspacePersistence'
+ import { DiffFiles, DiffView } from './DiffView'
+ import { RunMark } from './RunMark'
+@@ -24,10 +23,11 @@ const MAX_FEEDBACK = 4000
+ const MAX_REASON = 1000
+ 
+ // ReviewPanel is where a paused run asks a person to approve, request changes,
+-// or reject a proposed change (REQ-UI-30, ADR 0019). The checkpoint comes from
+-// the event log; which Worker a change request re-runs, how many rounds remain
+-// and whether the text can be edited come from the server.
+-export function ReviewPanel() {
++// or reject a proposed change (REQ-UI-30, ADR 0019). It stands beside the canvas,
++// where the details of a step do, or beside the page of the run. The checkpoint
++// comes from the event log; which Worker a change request re-runs, how many
++// rounds remain and whether the text can be edited come from the server.
++export function ReviewPanel({ actions }: { actions?: ReactNode }) {
+   const { pending, info, unavailable, retry } = useApproval()
+   if (!pending) return null
+   return (
+@@ -37,37 +37,24 @@ export function ReviewPanel() {
+       info={info}
+       detailsUnavailable={unavailable}
+       onRetryDetails={retry}
++      actions={actions}
+     />
+   )
+ }
+ 
+-/** ReviewNotice is the review on the tabs that show something else: one line
+- *  that leads to it, so the tab still shows what it is for. */
+-export function ReviewNotice({ onOpen }: { onOpen: () => void }) {
+-  const { pending } = useApproval()
+-  if (!pending) return null
+-  return (
+-    <div className="run-notice" data-tone="warning" role="status">
+-      <strong>Waiting for your review</strong>
+-      <div>{pending.summary}</div>
+-      <button type="button" className="btn" onClick={onOpen}>
+-        <Icon name="view" />
+-        Review
+-      </button>
+-    </div>
+-  )
+-}
+-
+ function ReviewCard({
+   pending,
+   info,
+   detailsUnavailable,
+   onRetryDetails,
++  actions,
+ }: {
+   pending: PendingApproval
+   info: ApprovalInfo | null
+   detailsUnavailable: boolean
+   onRetryDetails: () => void
++  /** What the panel it is in can do, such as closing. */
++  actions?: ReactNode
+ }) {
+   const connected = useLive((s) => s.connected)
+   const budget = useLive((s) => s.audit?.workflow?.budget)
+@@ -104,12 +91,12 @@ function ReviewCard({
+   const fixer = info?.revise && workflowLabel(info.revise)
+   const left = budgetLeft(budget, spentCost, spentTokens)
+   const canRevise = Boolean(fixer) && (info?.roundsLeft ?? 0) > 0
+-  const reviseHint = !info
++  const cannotRevise = !info
+     ? ''
+     : !fixer
+-      ? 'This action has no AI step to revise.'
++      ? 'No AI step wrote this, so there is none to ask for changes.'
+       : info.roundsLeft > 0
+-        ? `Request changes sends feedback to ${fixer}. ${info.roundsLeft} of 3 revisions left.`
++        ? ''
+         : `${fixer} has used all 3 revisions. Approve or reject this step.`
+   const disabled = busy || connected
+ 
+@@ -120,8 +107,11 @@ function ReviewCard({
+       await action()
+       const { error } = useLive.getState()
+       setDecisionError(error)
+-      // The review opened by itself. Decided, it makes room to watch the run.
+-      if (!error) editSession({ maximized: false })
++      // The review is gone. How the run goes from here is what comes next.
++      if (!error)
++        document
++          .querySelector<HTMLElement>('.activity-dock-toggle, .activity-tab')
++          ?.focus({ preventScroll: true })
+     } catch (error) {
+       setDecisionError(error instanceof Error ? error.message : String(error))
+     } finally {
+@@ -138,18 +128,19 @@ function ReviewCard({
+   }
+ 
+   return (
+-    <section className="review-panel" aria-label="Review required">
++    <section className="review-panel" aria-label="Review" tabIndex={-1}>
+       <header className="review-panel-header">
+-        <RunMark state="paused" />
+-        <div className="min-w-0">
++        <div>
++          <RunMark state="paused" />
+           <p className="review-panel-state">Waiting for your review</p>
+-          <h3 className="review-panel-title">{pending.summary}</h3>
+-          <p className="review-panel-meta" aria-label="Step and operation">
+-            <span title={pending.nodeId}>{workflowLabel(pending.nodeId)}</span>
+-            {pending.operation && <span>{pending.operation}</span>}
+-            {left && <span>{left}</span>}
+-          </p>
++          {actions}
+         </div>
++        <h3 className="review-panel-title">{pending.summary}</h3>
++        <p className="review-panel-meta" aria-label="Step and operation">
++          <span title={pending.nodeId}>{workflowLabel(pending.nodeId)}</span>
++          {pending.operation && <span>{pending.operation}</span>}
++          {left && <span>{left}</span>}
++        </p>
+       </header>
+ 
+       <div className="review-payload">
+@@ -232,15 +223,12 @@ function ReviewCard({
+                 <span>Don't ask again to {pending.scope}</span>
+               </label>
+             )}
+-            {remember ? (
++            {remember && (
+               <p>
+                 Later runs skip this review{pending.text !== undefined && ', whatever the text is'}. Undo it in the settings of {workflowLabel(pending.nodeId)}.
+               </p>
+-            ) : (
+-              <p>
+-                <span>Approval applies to this step only.</span> {reviseHint}
+-              </p>
+             )}
++            {cannotRevise && <p>{cannotRevise}</p>}
+           </div>
+           <div
+             className="review-panel-actions"
+@@ -261,7 +249,6 @@ function ReviewCard({
+               className="btn"
+               disabled={disabled || !canRevise}
+               onClick={() => setForm('changes')}
+-              title={reviseHint || undefined}
+             >
+               <Icon name="edit" />
+               Request changes
+@@ -306,9 +293,11 @@ function ReviewCard({
+               onChange={(e) => setNote(e.target.value)}
+             />
+           </label>
+-          {form === 'changes' && edited !== null && (
++          {form === 'changes' && (
+             <p className="review-panel-hint">
+-              Only this text is sent. Your edits above are not part of it.
++              {info?.roundsLeft} of 3 revisions left.
++              {edited !== null &&
++                ' Only this text is sent. Your edits above are not part of it.'}
+             </p>
+           )}
+           <div
+diff --git a/ui/src/components/RunControls.test.tsx b/ui/src/components/RunControls.test.tsx
+index 06d55de..7d04c27 100644
+--- a/ui/src/components/RunControls.test.tsx
++++ b/ui/src/components/RunControls.test.tsx
+@@ -1,4 +1,4 @@
+-import { fireEvent, render, screen } from '@testing-library/react'
++import { act, fireEvent, render, screen } from '@testing-library/react'
+ import { afterEach, describe, expect, it, vi } from 'vitest'
+ 
+ import type { Audit } from '../core/audit'
+@@ -17,7 +17,7 @@ afterEach(() => {
+   useLive.setState({ live: emptyLive(), audit: null, connected: false, ...original })
+ })
+ 
+-function seedTerminal(state: 'succeeded' | 'failed' | 'cancelled') {
++function seedTerminal(state: 'succeeded' | 'failed' | 'cancelled' | 'paused') {
+   useLive.setState({
+     live: { ...emptyLive(['a']), executionId: 'e1', state },
+     audit: { executionId: 'e1', workflow: { nodes: [{ id: 'a' }] } } as unknown as Audit,
+@@ -66,6 +66,21 @@ describe('RunControls', () => {
+     expect(screen.queryByRole('button', { name: 'Resume' })).not.toBeInTheDocument()
+   })
+ 
++  it('offers no other run while this one waits for a person', () => {
++    seedTerminal('paused')
++    render(<RunControls />)
++    expect(screen.queryByRole('button', { name: 'Re-run' })).not.toBeInTheDocument()
++  })
++
++  it('leaves the closed bar what stops a run or goes on with it', () => {
++    seedTerminal('succeeded')
++    const { container, rerender } = render(<RunControls brief />)
++    expect(container).toBeEmptyDOMElement()
++    act(() => seedTerminal('failed'))
++    rerender(<RunControls brief />)
++    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Resume'])
++  })
++
+   it('offers Re-run but not Resume for a succeeded run', () => {
+     seedTerminal('succeeded')
+     render(<RunControls />)
+diff --git a/ui/src/components/RunControls.tsx b/ui/src/components/RunControls.tsx
+index 2457585..366598a 100644
+--- a/ui/src/components/RunControls.tsx
++++ b/ui/src/components/RunControls.tsx
+@@ -14,8 +14,9 @@ import { Icon } from './Icon'
+ // + liveness readout; once terminal it offers Resume (continue the same
+ // execution, reusing finished nodes), Re-run (a fresh execution reusing cache),
+ // Clear cache, and Export bundle. Every action goes through wee serve — nothing
+-// here re-derives engine state (PRIN-02).
+-export function RunControls() {
++// here re-derives engine state (PRIN-02). `brief` leaves what the closed bar has
++// room for: stop the run, or go on with it.
++export function RunControls({ brief = false }: { brief?: boolean }) {
+   const connected = useLive((s) => s.connected)
+   const live = useLive((s) => s.live)
+   const audit = useLive((s) => s.audit)
+@@ -53,14 +54,17 @@ export function RunControls() {
+ 
+   const cacheStatus = cacheAction?.run === execId ? cacheAction.state : null
+   const idleMs = connected && lastEventAt ? now - lastEventAt : 0
++  // One that waits for a person is not over: its review decides what comes next.
+   const terminal =
+-    !connected && live.state !== 'idle' && live.state !== 'running'
++    !connected && !['idle', 'running', 'paused'].includes(live.state)
+   // The engine keeps a rejection: resuming would only be rejected again.
+   const resumable =
+     terminal &&
+     (live.state === 'failed' || live.state === 'cancelled') &&
+     !Object.values(live.nodes).some((n) => n.rejected)
+ 
++  if (brief && !connected && !resumable) return null
++
+   return (
+     <div className="run-actions">
+       <div
+@@ -68,7 +72,7 @@ export function RunControls() {
+         role="group"
+         aria-label="Execution controls"
+       >
+-        {idleMs > 3000 && (
++        {!brief && idleMs > 3000 && (
+           <span className="run-waiting">
+             Last update {Math.round(idleMs / 1000)}s ago
+           </span>
+@@ -95,7 +99,7 @@ export function RunControls() {
+             Resume
+           </button>
+         )}
+-        {terminal && (
++        {terminal && !brief && (
+           <button
+             type="button"
+             className="btn shrink-0"
+@@ -114,31 +118,33 @@ export function RunControls() {
+           {cacheStatus === 'clearing' ? 'Clearing cache…' : 'Run cache cleared'}
+         </span>
+       )}
+-      <Menu
+-        label="More run actions"
+-        items={[
+-          ...(terminal
+-            ? [
+-                {
+-                  label: 'Clear run cache',
+-                  icon: 'trash' as const,
+-                  disabled: cacheStatus === 'clearing',
+-                  onSelect: () => void clearCache(execId),
+-                },
+-              ]
+-            : []),
+-          {
+-            label: 'Run from the terminal',
+-            icon: 'terminal',
+-            onSelect: () => setCommandFor(execId),
+-          },
+-          {
+-            label: 'Download bundle',
+-            icon: 'download',
+-            href: bundleUrl(serverUrl, execId),
+-          },
+-        ]}
+-      />
++      {!brief && (
++        <Menu
++          label="More run actions"
++          items={[
++            ...(terminal
++              ? [
++                  {
++                    label: 'Clear run cache',
++                    icon: 'trash' as const,
++                    disabled: cacheStatus === 'clearing',
++                    onSelect: () => void clearCache(execId),
++                  },
++                ]
++              : []),
++            {
++              label: 'Run from the terminal',
++              icon: 'terminal',
++              onSelect: () => setCommandFor(execId),
++            },
++            {
++              label: 'Download bundle',
++              icon: 'download',
++              href: bundleUrl(serverUrl, execId),
++            },
++          ]}
++        />
++      )}
+       {commandFor && (
+         <CommandDialog
+           description="Runs the saved workflow with this run’s inputs, cost limit, cache and model."
+diff --git a/ui/src/components/RunDetail.tsx b/ui/src/components/RunDetail.tsx
+index 05aa3d2..59ae00e 100644
+--- a/ui/src/components/RunDetail.tsx
++++ b/ui/src/components/RunDetail.tsx
+@@ -6,7 +6,7 @@ import { useEscape } from '../core/keyboard'
+ import { workflowLabel } from '../core/labels'
+ import type { LiveState } from '../core/live'
+ import { useNow } from '../core/now'
+-import { runSteps, type StepSpan } from '../core/runSteps'
++import { headline, runSteps, stepsDone, type StepSpan } from '../core/runSteps'
+ import { signal } from '../core/status'
+ import { useKept } from '../kept'
+ import { useLive } from '../liveStore'
+@@ -33,24 +33,6 @@ const result = (step: StepSpan, live: LiveState) =>
+       ? 'rejected'
+       : signal(step.status).label
+ 
+-function headline(live: LiveState, ms: number) {
+-  const failed = Object.values(live.nodes).find((n) => n.status === 'failed')
+-  switch (live.state) {
+-    case 'succeeded':
+-      return `Succeeded in ${duration(ms)}`
+-    case 'failed':
+-      return failed
+-        ? `${failed.rejected ? 'Rejected' : 'Failed'} at ${workflowLabel(failed.id)}`
+-        : 'Failed'
+-    case 'paused':
+-      return 'Waiting for your review'
+-    case 'cancelled':
+-      return `Cancelled after ${duration(ms)}`
+-    default:
+-      return `Running for ${duration(ms)}`
+-  }
+-}
+-
+ /** The top of a run's own page: how it ended, then what it was and what it took. */
+ export function RunHeading({
+   onBack,
+@@ -70,9 +52,6 @@ export function RunHeading({
+   const waited = runSteps(live, audit?.workflow.nodes ?? [], now).steps
+     .flatMap((step) => step.waits)
+     .reduce((sum, wait) => sum + wait.width * ms, 0)
+-  const done = nodes.filter((n) =>
+-    ['succeeded', 'cached'].includes(n.status),
+-  ).length
+   const version = live.version ?? audit?.workflow.version
+   return (
+     <header className="run-heading">
+@@ -80,7 +59,7 @@ export function RunHeading({
+         <BackLink onBack={onBack}>{backLabel ?? 'Back'}</BackLink>
+       )}
+       <div>
+-        <h2 data-state={live.state}>{headline(live, ms)}</h2>
++        <h2 data-state={live.state}>{headline(live, now)}</h2>
+         <RunControls />
+       </div>
+       <p>
+@@ -89,7 +68,7 @@ export function RunHeading({
+           live.startedAt && dateTime.format(live.startedAt),
+           live.state === 'failed' && `ran for ${duration(ms)}`,
+           waited >= 1000 && `${duration(waited)} waiting for review`,
+-          `${done} of ${(audit?.workflow.nodes ?? nodes).length} steps done`,
++          `${stepsDone(live)} of ${(audit?.workflow.nodes ?? nodes).length} steps ${live.state === 'succeeded' ? 'ran' : 'done'}`,
+           exactMoney(live.totalCostUsd),
+           `${count.format(live.totalTokens)} tokens`,
+         ]
+@@ -149,7 +128,7 @@ export function RunTimeline({
+           <i data-kind="tool" /> Tool
+           {waited && (
+             <>
+-              <i data-kind="wait" /> Waiting for approval
++              <i data-kind="wait" /> Waiting for review
+             </>
+           )}
+           <span>Select a step to see its output.</span>
+diff --git a/ui/src/components/Timeline.tsx b/ui/src/components/Timeline.tsx
+index 0ecd8e7..6cce1d1 100644
+--- a/ui/src/components/Timeline.tsx
++++ b/ui/src/components/Timeline.tsx
+@@ -2,8 +2,8 @@ import { useId, useRef, useState } from 'react'
+ 
+ import { budgetMessage } from '../core/budget'
+ import { workflowLabel } from '../core/labels'
+-import type { NodeStatus } from '../core/live'
+-import { signal } from '../core/status'
++import { useNow } from '../core/now'
++import { headline, stepsDone } from '../core/runSteps'
+ import { useKeptScroll } from '../kept'
+ import { useLive } from '../liveStore'
+ import type { ActivityView } from '../sessions'
+@@ -11,17 +11,20 @@ import { useWorkspace } from '../store'
+ import { useWatchedRun } from '../watchedRun'
+ import { HistoryTable } from './HistoryTable'
+ import { MetricsPanel } from './MetricsPanel'
+-import { DecisionHistory, ReviewNotice, ReviewPanel } from './ReviewPanel'
++import { DecisionHistory, ReviewPanel } from './ReviewPanel'
+ import { RunControls } from './RunControls'
+ import { RunHeading, RunTimeline } from './RunDetail'
+ import { RunLog } from './RunLog'
++import { RunMark } from './RunMark'
+ import { SinceItWorked } from './SinceItWorked'
+ import { Icon } from './Icon'
+ 
+ const activityViews: ActivityView[] = ['timeline', 'logs', 'metrics', 'history']
+ 
+-// Keep the toggle mounted so collapsing activity leaves keyboard focus on the
+-// same control. The run views only mount when the dock is open.
++// How the run goes. Closed it is one line, which opens the rest. It never opens,
++// grows or changes tab by itself, and what a run asks of a person is beside the
++// canvas (ReviewPanel). Keep the toggle mounted so collapsing activity leaves
++// keyboard focus on the same control. The run views only mount when it is open.
+ export function Timeline({
+   maximized = false,
+   collapsed = false,
+@@ -61,14 +64,10 @@ export function Timeline({
+     place,
+     tab === 'logs' && state === 'running',
+   )
+-  const approvalPending = useLive(
+-    (s) =>
+-      collapsed &&
+-      (s.live.state === 'paused' ||
+-        (s.live.state === 'running' &&
+-          Object.values(s.live.nodes).some(
+-            (node) => node.status === 'paused',
+-          ))),
++  const started = state !== 'idle'
++  // Said once for each state, not at every second of it.
++  const says = useLive((s) =>
++    s.live.state === 'running' ? 'Running' : headline(s.live, 0),
+   )
+ 
+   return (
+@@ -76,14 +75,17 @@ export function Timeline({
+       className="run-monitor flex h-full flex-col border-t border-neutral-200 bg-white"
+       aria-label="Run activity"
+     >
+-      {page && <RunHeading onBack={page.onBack} backLabel={page.backLabel} />}
++      {page && (
++        <>
++          <RunHeading onBack={page.onBack} backLabel={page.backLabel} />
++          <ReviewPanel />
++        </>
++      )}
++      <span className="sr-only" role="status">
++        {started && says}
++      </span>
+       <header className="activity-dock-header">
+-        <div className="flex min-w-0 flex-wrap items-center gap-x-3">
+-          <h2
+-            className={
+-              onToggleCollapsed ? 'text-xs font-semibold' : 'sr-only'
+-            }
+-          >
++          <h2 className={onToggleCollapsed ? undefined : 'sr-only'}>
+             {onToggleCollapsed ? (
+               <button
+                 ref={toggleRef}
+@@ -93,17 +95,23 @@ export function Timeline({
+                 aria-expanded={!collapsed}
+                 aria-controls={contentId}
+               >
+-                <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
+-                  <path
+-                    d="m3.5 4.5 3 3-3 3m5 0h4"
+-                    fill="none"
+-                    stroke="currentColor"
+-                    strokeWidth="1.4"
+-                    strokeLinecap="round"
+-                    strokeLinejoin="round"
+-                  />
+-                </svg>
+-                Run activity
++                {started ? (
++                  <RunState />
++                ) : (
++                  <>
++                    <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true">
++                      <path
++                        d="m3.5 4.5 3 3-3 3m5 0h4"
++                        fill="none"
++                        stroke="currentColor"
++                        strokeWidth="1.4"
++                        strokeLinecap="round"
++                        strokeLinejoin="round"
++                      />
++                    </svg>
++                    Run activity
++                  </>
++                )}
+                 <svg
+                   viewBox="0 0 16 16"
+                   className={`activity-dock-chevron h-3.5 w-3.5 ${collapsed ? '' : 'rotate-180'}`}
+@@ -123,13 +131,7 @@ export function Timeline({
+               'Run activity'
+             )}
+           </h2>
+-          {collapsed ? (
+-            state !== 'idle' && (
+-              <span className="activity-dock-status" role="status">
+-                {approvalPending ? 'Review needed' : signal(state).label}
+-              </span>
+-            )
+-          ) : (
++          {!collapsed && (
+             <div
+               className="segmented"
+               role="group"
+@@ -149,9 +151,11 @@ export function Timeline({
+               ))}
+             </div>
+           )}
+-        </div>
+-        {!collapsed && !page && <RunOverview />}
+-        {collapsed ? (
++        {started && !page && tab !== 'history' && !collapsed && <RunUsage />}
++        {started && !page && (collapsed || tab !== 'history') && (
++          <RunControls brief={collapsed} />
++        )}
++        {collapsed && !started && (
+           <button
+             type="button"
+             className="btn"
+@@ -164,8 +168,8 @@ export function Timeline({
+             <Icon name="history" />
+             History
+           </button>
+-        ) : (
+-          onToggleMaximize && (
++        )}
++        {!collapsed && onToggleMaximize && (
+             <button
+               type="button"
+               className="icon-button"
+@@ -177,7 +181,6 @@ export function Timeline({
+             >
+               <Icon name="expand" />
+             </button>
+-          )
+         )}
+       </header>
+       <div
+@@ -193,7 +196,6 @@ export function Timeline({
+               tab={tab}
+               page={page !== undefined}
+               onShowStep={page?.onShowStep}
+-              onShowReview={() => setTab('timeline')}
+             />
+           </div>
+         )}
+@@ -202,53 +204,44 @@ export function Timeline({
+   )
+ }
+ 
+-/** The run's state, usage and controls, beside the views they apply to. */
+-function RunOverview() {
++/** How the run on screen goes, or how it ended. */
++function RunState() {
+   const live = useLive((s) => s.live)
+-  const audit = useLive((s) => s.audit)
+-  const nodes = useWorkspace((s) => s.nodes)
+-  if (live.state === 'idle') return null
+-
+-  const total = (audit?.workflow.nodes ?? nodes).length
+-  const count = (...statuses: NodeStatus[]) =>
+-    Object.values(live.nodes).filter((n) => statuses.includes(n.status)).length
+-  const cached = count('cached')
+-  const failed = count('failed')
++  const now = useNow(live.state === 'running', 1000)
++  return (
++    <>
++      <span className="sr-only">Run activity:</span>{' '}
++      <RunMark state={live.state} />
++      {headline(live, now)}{' '}
++      {(live.state === 'running' || live.state === 'paused') && (
++        <small>
++          {stepsDone(live)} of {Object.keys(live.nodes).length} steps
++        </small>
++      )}
++    </>
++  )
++}
+ 
++/** What the run on screen took so far. */
++function RunUsage() {
++  const { totalCostUsd, totalTokens, savedCostUsd } = useLive((s) => s.live)
+   return (
+-    <div className="run-overview">
+-      <div
+-        className="run-progress"
+-        role="group"
+-        aria-label="Run status and progress"
+-      >
+-        <span className={signal(live.state).badgeClass}>
+-          {signal(live.state).label}
+-        </span>
+-        <span>
+-          {count('succeeded', 'cached')}/{total} done
+-        </span>
+-        {cached > 0 && <span>{cached} cached</span>}
+-        {failed > 0 && <span className="text-[var(--color-danger)]">{failed} failed</span>}
++    <dl className="run-usage" aria-label="Run usage">
++      <div>
++        <dt>Cost</dt>
++        <dd>${totalCostUsd.toFixed(4)}</dd>
+       </div>
+-      <dl className="run-usage" aria-label="Run usage">
+-        <div>
+-          <dt>Cost</dt>
+-          <dd>${live.totalCostUsd.toFixed(4)}</dd>
+-        </div>
++      <div>
++        <dt>Tokens</dt>
++        <dd>{totalTokens}</dd>
++      </div>
++      {savedCostUsd > 0 && (
+         <div>
+-          <dt>Tokens</dt>
+-          <dd>{live.totalTokens}</dd>
++          <dt>Saved</dt>
++          <dd>${savedCostUsd.toFixed(4)}</dd>
+         </div>
+-        {live.savedCostUsd > 0 && (
+-          <div>
+-            <dt>Saved</dt>
+-            <dd>${live.savedCostUsd.toFixed(4)}</dd>
+-          </div>
+-        )}
+-      </dl>
+-      <RunControls />
+-    </div>
++      )}
++    </dl>
+   )
+ }
+ 
+@@ -256,11 +249,9 @@ function ActivityContent({
+   tab,
+   page,
+   onShowStep,
+-  onShowReview,
+ }: {
+   tab: ActivityView
+   page: boolean
+-  onShowReview: () => void
+   onShowStep?: (id: string) => void
+ }) {
+   const nodes = useWorkspace((s) => s.nodes)
+@@ -328,22 +319,18 @@ function ActivityContent({
+                 }
+               : null
+ 
+-  // A run's own page opens the failed step, which carries the same error.
++  // How it went is on the first tab. A run's own page opens the failed step
++  // there, which carries the same error.
+   const shown =
+-    page &&
+-    (tab !== 'timeline' ||
+-      ((notice?.tone === 'danger' || rejected) &&
+-        audit?.nodes?.[failedNodes[0]?.id]?.error))
++    tab !== 'timeline' ||
++    (page &&
++      (notice?.tone === 'danger' || rejected) &&
++      audit?.nodes?.[failedNodes[0]?.id]?.error)
+       ? null
+       : notice
+ 
+   return (
+     <>
+-      {tab === 'timeline' ? (
+-        <ReviewPanel />
+-      ) : (
+-        <ReviewNotice onOpen={onShowReview} />
+-      )}
+       {lost && (
+         <div className="run-notice" data-tone="warning" role="status">
+           <strong>The connection to the server was lost</strong>
+diff --git a/ui/src/components/Toolbar.test.tsx b/ui/src/components/Toolbar.test.tsx
+index 63ed9af..f8dbae5 100644
+--- a/ui/src/components/Toolbar.test.tsx
++++ b/ui/src/components/Toolbar.test.tsx
+@@ -45,8 +45,8 @@ describe('Toolbar', () => {
+     fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+ 
+     await waitFor(() => expect(run).toHaveBeenCalledWith('wf.yaml', [], undefined, undefined))
+-    // The run opens in the panel of the workflow it is of.
+-    expect(sessionOf()).toMatchObject({ run: 'started', open: true })
++    // The run is on the canvas of the workflow it is of, and opens no panel.
++    expect(sessionOf()).toMatchObject({ run: 'started', open: false })
+     expect(screen.queryByText('Prepare run')).not.toBeInTheDocument()
+   })
+ 
+diff --git a/ui/src/components/WorkflowNode.tsx b/ui/src/components/WorkflowNode.tsx
+index 734c66e..346ed03 100644
+--- a/ui/src/components/WorkflowNode.tsx
++++ b/ui/src/components/WorkflowNode.tsx
+@@ -19,6 +19,7 @@ import {
+   useWorkflowModel,
+ } from '../modelSelection'
+ import { persistStepModel } from '../workspacePersistence'
++import { showReview } from '../review'
+ import { useWorkspace } from '../store'
+ import { useLive } from '../liveStore'
+ import { usePointedStep, useWatchedRun } from '../watchedRun'
+@@ -184,7 +185,8 @@ export function WorkflowNode({
+           {purpose}
+         </p>
+       )}
+-      {smallModel && (
++      {/* While a run is on the card, how it goes takes this line. */}
++      {smallModel && !isWatching && (
+         <span
+           className="step-card-size"
+           title="Use shorter inputs with this model."
+@@ -226,6 +228,18 @@ export function WorkflowNode({
+                 </span>
+               )
+             )}
++            {status === 'paused' && (
++              <button
++                type="button"
++                className="nodrag step-card-review"
++                onClick={(e) => {
++                  e.stopPropagation()
++                  showReview()
++                }}
++              >
++                Review
++              </button>
++            )}
+             {data.compact && preview}
+           </div>
+           {error && !data.compact && (
+diff --git a/ui/src/components/WorkspaceTabs.test.tsx b/ui/src/components/WorkspaceTabs.test.tsx
+index a5e4fe1..cb23de3 100644
+--- a/ui/src/components/WorkspaceTabs.test.tsx
++++ b/ui/src/components/WorkspaceTabs.test.tsx
+@@ -54,6 +54,6 @@ it('says on each tab how its run stands and what AI does to it', () => {
+     conversations: [{ id: 'c', server, libraryId: 'triage', text: '', without: [], at: 0, turns: [{ id: 't', state: 'working' }] }] as never,
+   })
+   render(<WorkspaceTabs />)
+-  expect(screen.getByRole('button', { name: /^Review.*Run: needs review/ })).toBeInTheDocument()
++  expect(screen.getByRole('button', { name: /^Review.*Run: waiting for review/ })).toBeInTheDocument()
+   expect(screen.getByRole('button', { name: /^Triage.*AI is writing/ })).toBeInTheDocument()
+ })
+diff --git a/ui/src/core/canvas.ts b/ui/src/core/canvas.ts
+index 28577d4..6913f39 100644
+--- a/ui/src/core/canvas.ts
++++ b/ui/src/core/canvas.ts
+@@ -1,8 +1,16 @@
+ import type { FitViewOptions, Viewport } from '@xyflow/react'
+ import type { CanvasNode } from './graph'
+-import { COMPACT_HEIGHT, READABLE_ZOOM, room, STEP_WIDTH, wholeZoom } from './layout'
++import {
++  COMPACT_HEIGHT,
++  isLow,
++  READABLE_ZOOM,
++  room,
++  STEP_WIDTH,
++  wholeZoom,
++} from './layout'
+ 
+ export const OVERVIEW_MIN_ZOOM = 0.12
++const LOW_ZOOM = 0.4
+ 
+ /** Every step, as large as it fits. */
+ export function wholeWorkflow(height: number): FitViewOptions {
+@@ -30,10 +38,13 @@ export function openingViewport(
+   const y = Math.min(...boxes.map((b) => b.y))
+   const wide = Math.max(...boxes.map((b) => b.right)) - x
+   const tall = Math.max(...boxes.map((b) => b.bottom)) - y
+-  const { left, right, top, bottom } = room(height)
++  const { left, right, top, bottom } = room(height, width)
+   const across = width - left - right
+   const down = height - top - bottom
+-  const zoom = Math.max(READABLE_ZOOM, wholeZoom(wide, tall, width, height))
++  const zoom = Math.max(
++    isLow(height) ? LOW_ZOOM : READABLE_ZOOM,
++    wholeZoom(wide, tall, width, height),
++  )
+   return {
+     x: left + spare(across, wide * zoom) - x * zoom,
+     y: top + spare(down, tall * zoom) - y * zoom,
+@@ -41,8 +52,8 @@ export function openingViewport(
+   }
+ }
+ 
+-/** The view as it is when the step is clear of the islands, else one with the
+- *  step in the middle of what is free. */
++/** The view as it is when the step is clear of the islands, else moved no
++ *  further than it takes, so the steps before it stay beside it. */
+ export function viewWithStep(
+   { position, measured }: CanvasNode,
+   view: Viewport,
+@@ -50,7 +61,7 @@ export function viewWithStep(
+   height: number,
+ ): Viewport {
+   const { zoom } = view
+-  const { left, right, top, bottom } = room(height)
++  const { left, right, top, bottom } = room(height, width)
+   const wide = STEP_WIDTH * zoom
+   const tall = (measured?.height ?? COMPACT_HEIGHT) * zoom
+   const x = position.x * zoom
+@@ -59,12 +70,15 @@ export function viewWithStep(
+     x + view.x >= left - 12 &&
+     x + view.x + wide <= width - 12 &&
+     y + view.y >= 64 &&
+-    y + view.y + tall <= height - 12
++    y + view.y + tall <= height - bottom + 12
+   )
+     return view
++  // In a space smaller than the step, its start is what shows.
++  const clear = (at: number, from: number, to: number) =>
++    Math.max(from, Math.min(at, to))
+   return {
+-    x: left + spare(width - left - right, wide) - x,
+-    y: top + spare(height - top - bottom, tall) - y,
++    x: clear(x + view.x, left, width - right - wide) - x,
++    y: clear(y + view.y, top, height - bottom - tall) - y,
+     zoom,
+   }
+ }
+diff --git a/ui/src/core/layout.ts b/ui/src/core/layout.ts
+index 3abcde7..41b1622 100644
+--- a/ui/src/core/layout.ts
++++ b/ui/src/core/layout.ts
+@@ -17,17 +17,22 @@ const STAGES_PER_BAND = 6
+ // The opening view keeps this reading floor. "Show every step" can go smaller.
+ export const READABLE_ZOOM = 0.8
+ 
++/** What an open Run activity leaves is too low for the canvas tools, and for
++ *  cards to read: there the canvas shows where the run is. */
++export const isLow = (height: number) => height < 420
++
+ /** Space the floating islands take from each side of the canvas, asked again
+  *  each time: they move when the window changes size. */
+-export function room(height: number) {
++export function room(height: number, width = window.innerWidth) {
+   const phone = window.innerWidth < 720
+-  // What an open Run activity leaves is too low for the canvas tools.
+-  const low = height < 320
++  const low = isLow(height)
++  // The canvas tools stand one row up from Run activity and Ask AI.
++  const raised = width < 800 || window.innerWidth < 992
+   return {
+     left: phone ? 20 : 92,
+     right: phone ? 20 : 96,
+     top: low ? 74 : 112,
+-    bottom: low ? 12 : phone ? 184 : 76,
++    bottom: low ? 12 : phone ? 184 : raised ? 128 : 76,
+   }
+ }
+ 
+@@ -38,7 +43,7 @@ export function wholeZoom(
+   width = window.innerWidth,
+   height = window.innerHeight,
+ ) {
+-  const { left, right, top, bottom } = room(height)
++  const { left, right, top, bottom } = room(height, width)
+   return Math.min(1, (width - left - right) / wide, (height - top - bottom) / tall)
+ }
+ 
+diff --git a/ui/src/core/live.test.ts b/ui/src/core/live.test.ts
+index 83159ce..59508da 100644
+--- a/ui/src/core/live.test.ts
++++ b/ui/src/core/live.test.ts
+@@ -144,6 +144,19 @@ describe('live reduce', () => {
+     expect(live.state).toBe('cancelled')
+   })
+ 
++  it('tells a step that a cancel stopped from one that failed', () => {
++    const s = reduceAll(
++      [
++        ev({ type: 'ExecutionStarted', payload: { workflow: 'wf' } }),
++        ev({ type: 'WorkerStarted', nodeId: 'a' }),
++        ev({ type: 'Failure', nodeId: 'a', payload: { error: 'node "a": context canceled' } }),
++        ev({ type: 'ExecutionFinished', payload: { state: 'cancelled' } }),
++      ],
++      ['a'],
++    )
++    expect(s.nodes.a).toMatchObject({ status: 'cancelled', error: undefined })
++  })
++
+   it('reflects a pending approval pause', () => {
+     const live = reduceAll(
+       [
+diff --git a/ui/src/core/live.ts b/ui/src/core/live.ts
+index ee00b3f..905a73f 100644
+--- a/ui/src/core/live.ts
++++ b/ui/src/core/live.ts
+@@ -47,7 +47,7 @@ export interface WFEvent {
+ // A node's live status. The engine emits no distinct "queued" or "skipped"
+ // event in Phase 1: a node is `pending` until its WorkerStarted arrives, and a
+ // node skipped by a false conditional edge simply never leaves `pending`.
+-export type NodeStatus = 'pending' | 'running' | 'succeeded' | 'failed' | 'cached' | 'paused'
++export type NodeStatus = 'pending' | 'running' | 'succeeded' | 'failed' | 'cached' | 'paused' | 'cancelled'
+ 
+ export type RunState = 'idle' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'paused'
+ 
+@@ -240,16 +240,20 @@ export function reduce(prev: LiveState, ev: WFEvent): LiveState {
+           (e) => e.nodeId === ev.nodeId && e.type.startsWith('Approval'),
+         )
+         const rejected = review?.type === 'ApprovalRejected'
++        // It was stopped with the run, or because another step failed.
++        const stopped = !rejected && str(p.error).includes('context canceled')
+         patchNode(ev.nodeId, {
+           model: str(p.model) || cur.model,
+-          status: 'failed',
++          status: stopped ? 'cancelled' : 'failed',
+           rejected,
+           turns: ended(ev.nodeId),
+           error: rejected
+             ? ['You rejected this change', str(review.payload?.reason)]
+                 .filter(Boolean)
+                 .join(': ')
+-            : str(p.error),
++            : stopped
++              ? undefined
++              : str(p.error),
+           costUsd: cur.costUsd + cost,
+           tokens: cur.tokens + tokens,
+         })
+diff --git a/ui/src/core/notifications.test.ts b/ui/src/core/notifications.test.ts
+index 2c0cd31..6b9bd51 100644
+--- a/ui/src/core/notifications.test.ts
++++ b/ui/src/core/notifications.test.ts
+@@ -42,7 +42,7 @@ describe('notifications', () => {
+       ev({ type: 'ExecutionFinished', payload: { state: 'paused' } }),
+     ])
+     const items = deriveNotifications(live)
+-    expect(items.map((item) => [item.key, item.title])).toEqual([['approval-needed', 'Review needed']])
++    expect(items.map((item) => [item.key, item.title])).toEqual([['approval-needed', 'Waiting for your review']])
+   })
+ 
+   it('applies event toggles, quiet hours, and success thresholds', () => {
+diff --git a/ui/src/core/notifications.ts b/ui/src/core/notifications.ts
+index 0c8110f..c061490 100644
+--- a/ui/src/core/notifications.ts
++++ b/ui/src/core/notifications.ts
+@@ -105,7 +105,7 @@ function notificationFor(
+     'budget-warning': 'Budget warning',
+     'budget-exceeded': 'Budget exceeded',
+     'contract-violation': 'Contract violation',
+-    'approval-needed': 'Review needed',
++    'approval-needed': 'Waiting for your review',
+   }
+   return {
+     id: `${ev.executionId}:${ev.type}:${ev.nodeId ?? ''}:${ev.timestamp}`,
+diff --git a/ui/src/core/runSteps.ts b/ui/src/core/runSteps.ts
+index 45bf6bc..ebcd64f 100644
+--- a/ui/src/core/runSteps.ts
++++ b/ui/src/core/runSteps.ts
+@@ -1,3 +1,5 @@
++import { duration } from './chartData'
++import { workflowLabel } from './labels'
+ import type { LiveState, NodeStatus } from './live'
+ import { nodeKind, type Node } from './model'
+ 
+@@ -64,3 +66,31 @@ export function runSteps(live: LiveState, nodes: Node[], now: number) {
+     ),
+   }
+ }
++
++/** How a run stands, in the same few words wherever it is shown. */
++export function headline(live: LiveState, now: number) {
++  const ms = (live.endedAt ?? now) - (live.startedAt ?? now)
++  const at = (status: NodeStatus) =>
++    Object.values(live.nodes).find((n) => n.status === status)
++  const failed = at('failed')
++  const paused = at('paused')
++  switch (live.state) {
++    case 'succeeded':
++      return `Succeeded in ${duration(ms)}`
++    case 'failed':
++      return failed
++        ? `${failed.rejected ? 'Rejected' : 'Failed'} at ${workflowLabel(failed.id)}`
++        : 'Failed'
++    case 'paused':
++      return paused ? `Paused at ${workflowLabel(paused.id)}` : 'Paused'
++    case 'cancelled':
++      return `Cancelled after ${duration(ms)}`
++    default:
++      return ms < 1000 ? 'Running' : `Running for ${duration(ms)}`
++  }
++}
++
++export const stepsDone = (live: LiveState) =>
++  Object.values(live.nodes).filter((n) =>
++    ['succeeded', 'cached'].includes(n.status),
++  ).length
+diff --git a/ui/src/core/status.ts b/ui/src/core/status.ts
+index 5a87ce8..59f3394 100644
+--- a/ui/src/core/status.ts
++++ b/ui/src/core/status.ts
+@@ -24,7 +24,7 @@ export interface Signal {
+ }
+ 
+ // Badges are sentence case on a neutral surface. Hue carries meaning only
+-// (running, succeeded, needs review, failed) and comes from the theme tokens,
++// (running, succeeded, waiting for review, failed) and comes from the theme tokens,
+ // so light and dark stay in step.
+ const baseBadge =
+   'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium'
+@@ -88,7 +88,7 @@ export const signals: Record<SignalKey, Signal> = {
+   failed: make('failed', '!', tones.danger),
+   idle: make('idle', '○', tones.neutral),
+   cancelled: make('cancelled', '–', tones.quiet),
+-  paused: make('needs review', '!', tones.warning),
++  paused: make('waiting for review', '!', tones.warning),
+   ready: make('ready', '→', tones.neutral),
+   empty: make('empty', '○', tones.neutral),
+   watching: make('watching', '●', tones.info),
+diff --git a/ui/src/index.css b/ui/src/index.css
+index 4617115..bbe028b 100644
+--- a/ui/src/index.css
++++ b/ui/src/index.css
+@@ -499,14 +499,21 @@ details[open] > summary::before {
+   font-size: 14px;
+ }
+ 
++/* Over the work, and not over what is open beside it. */
+ .notification-toast {
+-  position: fixed;
++  position: absolute;
+   top: var(--header-space);
+   right: 16px;
+-  width: min(360px, calc(100vw - 32px));
++  width: min(360px, 100% - 32px);
+   padding: 6px;
+ }
+ 
++@container workspace (width >= 800px) {
++  .canvas-column:has(> * > .inspector-dock:not([hidden])) > .notification-toast {
++    right: calc(var(--inspector-width) + 28px);
++  }
++}
++
+ .notification-popover {
+   position: absolute;
+   bottom: 0;
+@@ -3479,42 +3486,71 @@ details[open] > summary::before {
+   }
+ }
+ 
+-/* The one moment a run needs a person: what will happen, then the decision. */
++/* The one moment a run needs a person. It stands where the details of a step do:
++   what is asked, what will happen, then the decision, all on screen together. */
+ .review-panel {
+-  display: grid;
+-  gap: 16px;
+-  margin: 4px 0 18px;
+-  padding: 20px;
+-  border-radius: 20px;
+-  background: var(--color-surface);
+-  box-shadow:
+-    inset 0 0 0 1.5px color-mix(in srgb, var(--chart-wait) 55%, transparent),
+-    var(--shadow-float);
++  display: flex;
++  flex-direction: column;
++  height: 100%;
+   color: var(--color-text);
+   font-size: 14px;
++  outline: none;
++
++  & > :not(.review-payload) {
++    flex: none;
++  }
++
++  & > .prepare-field-error,
++  & > .review-details-status {
++    padding: 0 14px 10px;
++  }
+ }
+ 
+ .review-panel-header {
++  padding: 8px 14px 12px;
++  border-bottom: 1px solid var(--color-border);
++
++  & > div {
++    display: flex;
++    align-items: center;
++    gap: 8px;
++    min-height: 32px;
++    margin-inline-end: -4px;
++  }
++}
++
++/* It waits behind the details that are open there. */
++.review-waits {
+   display: flex;
+-  align-items: flex-start;
+-  gap: 14px;
++  align-items: center;
++  gap: 8px;
++  padding-inline: 14px;
++  border-bottom: 1px solid var(--color-border);
+ 
+-  & > .notice-mark {
+-    width: 44px;
+-    height: 44px;
++  & > button {
++    min-height: 28px;
++    font-size: 13px;
+   }
++}
+ 
+-  & > .notice-mark svg {
+-    width: 24px;
+-    height: 24px;
++.inspector-dock:has(> .review-waits) {
++  display: grid;
++  grid-template-rows: 48px minmax(0, 1fr);
++  animation: review-waits 240ms cubic-bezier(0.16, 1, 0.3, 1);
++}
++
++@keyframes review-waits {
++  from {
++    grid-template-rows: 0px minmax(0, 1fr);
+   }
+ }
+ 
+ .review-panel-title {
+-  font-size: 20px;
++  margin-block: 4px 3px;
++  font-size: 17px;
+   font-weight: 600;
+-  letter-spacing: -0.015em;
+-  line-height: 1.25;
++  letter-spacing: -0.01em;
++  line-height: 1.3;
+   overflow-wrap: anywhere;
+ }
+ 
+@@ -3523,6 +3559,7 @@ details[open] > summary::before {
+ }
+ 
+ .review-panel-state {
++  flex: 1;
+   color: var(--color-warning);
+   font-size: 13px;
+   font-weight: 600;
+@@ -3531,8 +3568,7 @@ details[open] > summary::before {
+ .review-panel-meta {
+   display: flex;
+   flex-wrap: wrap;
+-  gap: 2px 16px;
+-  margin-top: 4px;
++  gap: 2px 14px;
+   color: var(--color-text-muted);
+   font-size: 13px;
+ }
+@@ -3540,9 +3576,7 @@ details[open] > summary::before {
+ .review-panel-request,
+ .review-panel-input {
+   display: block;
+-  max-height: 40vh;
+-  overflow: auto;
+-  padding: 14px 16px;
++  padding: 12px 14px;
+   border-radius: var(--radius-lg);
+   background: var(--fill);
+   font-family: ui-monospace, monospace;
+@@ -3552,51 +3586,130 @@ details[open] > summary::before {
+   overflow-wrap: anywhere;
+ }
+ 
+-.review-panel-footer {
+-  display: flex;
+-  flex-wrap: wrap;
+-  align-items: center;
+-  justify-content: space-between;
+-  gap: 12px 24px;
++/* What is reviewed scrolls between the question and its buttons. */
++.review-payload {
++  display: grid;
++  flex: 1;
++  align-content: start;
++  gap: 10px;
++  min-width: 0;
++  min-height: 0;
++  padding: 12px 14px;
++  overflow: auto;
++
++  /* One file needs no count of files, and its button fits on the row of the views. */
++  & .diff-view {
++    position: relative;
++    gap: 10px;
++
++    &:not(:has(> .diff-file ~ .diff-file)) > .diff-toolbar > p {
++      display: none;
++    }
++  }
++
++  & .diff-file-actions {
++    position: absolute;
++    top: 4px;
++    right: 0;
++    padding: 0;
++    border: 0;
++  }
++}
++
++@media (width < 45rem) {
++  .review-panel-footer > .review-panel-actions > .btn {
++    flex: 1 1 auto;
++    padding-inline: 8px;
++  }
++}
++
++/* On a low phone the question scrolls away with the file, so there is room to read
++   it. What the person answers with stays. */
++@media (width < 45rem) and (height < 720px) {
++  .inspector-dock > .review-panel {
++    overflow: auto;
++
++    & > .review-payload {
++      flex: none;
++      overflow: visible;
++    }
++
++    & > .review-panel-footer {
++      display: contents;
++    }
++
++    & .review-panel-hint {
++      padding: 12px 14px;
++    }
++
++    & > .review-panel-form,
++    & > .review-panel-footer > .review-panel-actions {
++      position: sticky;
++      z-index: 1;
++      bottom: 0;
++      padding: 12px 14px;
++      border-top: 1px solid var(--color-border);
++      background: var(--color-surface);
++    }
++
++    & > .review-panel-form .review-panel-hint {
++      padding: 0;
++    }
++  }
++}
++
++/* A low window has the name of the file in the title alone. */
++@media (height < 660px) {
++  .review-payload .diff-file:only-of-type > summary {
++    display: none;
++  }
++}
++
++.review-panel-footer,
++.review-panel-form {
++  display: grid;
++  gap: 10px;
++  padding: 12px 14px;
++  border-top: 1px solid var(--color-border);
+ }
+ 
+ .review-panel-actions {
+   display: flex;
+   flex-wrap: wrap;
+-  align-items: center;
+   justify-content: flex-end;
+   gap: 8px;
+-  margin-inline-start: auto;
+ 
+   & > .btn {
+-    min-height: 44px;
+-    padding-inline: 18px;
+-    border-radius: 12px;
+-    font-size: 14px;
++    min-height: 40px;
++    padding-inline: 14px;
++    border-radius: 11px;
++  }
++
++  & > .btn-primary {
++    flex: 1 1 auto;
+   }
+ }
+ 
+ .review-panel-hint {
+-  flex: 1 1 18rem;
++  display: grid;
++  gap: 4px;
+   color: var(--color-text-muted);
+   font-size: 13px;
+ 
++  &:empty {
++    display: none;
++  }
++
+   & > .field-check {
+-    margin-block-end: 8px;
+-    font-size: 14px;
++    color: var(--color-text);
+     overflow-wrap: anywhere;
+     cursor: pointer;
+   }
+ }
+ 
+-.review-panel-form {
+-  display: grid;
+-  gap: 14px;
+-}
+-
+ .review-panel-form label {
+   display: grid;
+-  gap: 8px;
++  gap: 6px;
+   font-weight: 600;
+ }
+ 
+@@ -3605,65 +3718,6 @@ details[open] > summary::before {
+   font-weight: 400;
+ }
+ 
+-/* The question and its buttons are on the screen together: what is reviewed
+-   scrolls between them. A phone has no room for that, so there its text is short. */
+-.review-payload {
+-  grid-auto-rows: max-content;
+-  max-height: 40dvh;
+-  overflow: auto;
+-}
+-
+-@media (width >= 720px) {
+-  .activity-content:has(.review-panel) {
+-    container-type: size;
+-  }
+-
+-  .review-panel {
+-    max-height: max(320px, 100cqh - 4px);
+-    grid-template-rows: auto minmax(0, 1fr);
+-  }
+-
+-  .review-payload {
+-    max-height: none;
+-  }
+-}
+-
+-/* Where the panel is wide the decision stays in view, beside what it is about. */
+-@container (width >= 1000px) {
+-  .review-panel {
+-    grid-template: auto auto auto 1fr / 430px minmax(0, 1fr);
+-    gap: 0 28px;
+-
+-    & > :not(.review-payload) {
+-      grid-column: 1;
+-      margin-block-end: 16px;
+-    }
+-
+-    & > .review-payload {
+-      grid-area: 1 / 2 / -1;
+-      align-content: start;
+-    }
+-
+-    & > :is(.review-panel-footer, .review-panel-form) {
+-      position: sticky;
+-      top: 8px;
+-      grid-row: -2 / -1;
+-      align-self: start;
+-    }
+-  }
+-
+-  .review-panel-actions {
+-    display: grid;
+-    flex: 1 1 100%;
+-    grid-template-columns: 1fr 1fr;
+-    margin-inline-start: 0;
+-  }
+-
+-  .review-panel-footer .btn-primary {
+-    grid-column: 1 / -1;
+-  }
+-}
+-
+ .decision-history {
+   margin-top: 24px;
+ }
+@@ -4573,6 +4627,10 @@ kbd {
+   gap: 4px 16px;
+   min-height: 40px;
+   padding: 3px 12px;
++
++  & > .segmented {
++    margin-inline-end: auto;
++  }
+ }
+ 
+ .timeline-dock[data-expanded='true']:not(.flex-1) .activity-dock-header {
+@@ -4587,6 +4645,8 @@ kbd {
+   padding-inline: 6px;
+   border-radius: var(--radius-sm);
+   color: var(--color-text);
++  font-size: 14px;
++  font-variant-numeric: tabular-nums;
+   cursor: pointer;
+   white-space: nowrap;
+ }
+@@ -4595,14 +4655,24 @@ kbd {
+   background: var(--color-surface-muted);
+ }
+ 
+-.activity-dock-chevron,
+-.activity-dock-status {
+-  color: var(--color-text-muted);
++:is(.activity-dock-toggle, .review-panel-header > div, .review-waits) > .notice-mark {
++  width: 22px;
++  height: 22px;
++
++  & svg {
++    width: 14px;
++    height: 14px;
++  }
+ }
+ 
+-.activity-dock-status {
++.activity-dock-toggle > small {
+   font-size: 12px;
+-  text-transform: capitalize;
++  font-weight: 400;
++}
++
++.activity-dock-toggle > small,
++.activity-dock-chevron {
++  color: var(--color-text-muted);
+ }
+ 
+ .activity-tab {
+@@ -6404,7 +6474,7 @@ kbd {
+ }
+ 
+ :has(> .wee-flow) {
+-  container: canvas / inline-size;
++  container: canvas / size;
+ }
+ 
+ .wee-flow-minimap {
+@@ -8077,6 +8147,25 @@ select.value-select:not([multiple], [size]) {
+   line-height: 1.35;
+ }
+ 
++/* What a step gave, or what it asks. */
++.step-card-review,
++.review-waits > button {
++  margin-inline-start: auto;
++  min-height: 24px;
++  padding: 2px 10px;
++  border-radius: 7px;
++  background: var(--color-text);
++  color: var(--color-surface);
++  font-size: 12px;
++  font-weight: 600;
++  cursor: pointer;
++}
++
++/* It stands beside the canvas already. */
++[data-reviewing='true'] .step-card-review {
++  display: none;
++}
++
+ .step-card-output-link {
+   margin-inline-start: auto;
+ 
+@@ -8752,15 +8841,6 @@ select.value-select:not([multiple], [size]) {
+   }
+ }
+ 
+-.run-overview {
+-  display: flex;
+-  flex: 1 1 auto;
+-  flex-wrap: wrap;
+-  align-items: center;
+-  gap: 6px 14px;
+-}
+-
+-.run-progress,
+ .run-usage,
+ .run-usage > div,
+ .run-actions {
+@@ -8770,11 +8850,6 @@ select.value-select:not([multiple], [size]) {
+   gap: 5px 8px;
+ }
+ 
+-.run-usage {
+-  margin-inline-end: auto;
+-}
+-
+-.run-progress,
+ .run-usage {
+   color: var(--color-text-muted);
+   font-size: 13px;
+@@ -8897,24 +8972,6 @@ select.value-select:not([multiple], [size]) {
+   }
+ }
+ 
+-.run-notice:has(> .btn) {
+-  grid-template-columns: minmax(0, 1fr) auto;
+-  column-gap: 12px;
+-
+-  & > div {
+-    overflow-wrap: anywhere;
+-
+-    &::first-letter {
+-      text-transform: uppercase;
+-    }
+-  }
+-
+-  & > .btn {
+-    grid-area: 1 / 2 / span 2;
+-    align-self: center;
+-  }
+-}
+-
+ .run-notice[data-tone='warning'] {
+   --notice: var(--color-warning);
+ }
+@@ -8933,12 +8990,6 @@ select.value-select:not([multiple], [size]) {
+   overflow-wrap: anywhere;
+ }
+ 
+-.review-payload {
+-  display: grid;
+-  gap: 6px;
+-  min-width: 0;
+-}
+-
+ .review-paths,
+ .review-details-status {
+   display: flex;
+@@ -9263,7 +9314,8 @@ select.value-select:not([multiple], [size]) {
+     visibility: hidden !important;
+   }
+ 
+-  .canvas-row .resize-handle {
++  .canvas-row .resize-handle,
++  .inspector-dock .panel-size {
+     display: none;
+   }
+ }
+@@ -9273,9 +9325,11 @@ select.value-select:not([multiple], [size]) {
+   --canvas-bottom: 12px;
+ }
+ 
+-/* What is left of the canvas then is for looking at the steps. */
+-.canvas-column:has(> .timeline-dock[data-maximized='true']) .step-dock {
+-  display: none;
++/* What is left of the canvas then is for looking at the steps (isLow). */
++@container canvas (height < 420px) {
++  .step-dock {
++    display: none;
++  }
+ }
+ 
+ .canvas-column > .timeline-dock {
+@@ -9316,11 +9370,21 @@ select.value-select:not([multiple], [size]) {
+   }
+ }
+ 
+-/* The run's numbers and controls get a row of their own when one is not enough. */
++/* The run's numbers are in its Metrics too, so they are the first to go. */
+ @container activity (width < 1000px) {
+-  .activity-dock-header > .run-overview {
+-    order: 1;
+-    flex-basis: 100%;
++  .activity-dock-header > .run-usage {
++    display: none;
++  }
++}
++
++/* The tabs stay where they are while the words before them change. */
++@container activity (width >= 1000px) {
++  .activity-dock-toggle {
++    min-width: 19rem;
++  }
++
++  .activity-dock-chevron {
++    margin-inline-start: auto;
+   }
+ }
+ 
+@@ -9328,10 +9392,6 @@ select.value-select:not([multiple], [size]) {
+   .activity-dock-header {
+     position: relative;
+ 
+-    & .run-usage {
+-      display: none;
+-    }
+-
+     & > div:first-child {
+       padding-right: 32px;
+     }
+@@ -9346,6 +9406,7 @@ select.value-select:not([multiple], [size]) {
+ }
+ 
+ @container workspace (width < 660px) {
++  .timeline-dock:not([data-expanded='true']) .activity-dock-toggle > small,
+   .editor-tabs > .workspace-mark,
+   .workflow-save-state:not([data-state='error']) {
+     display: none;
+@@ -9370,9 +9431,9 @@ select.value-select:not([multiple], [size]) {
+   }
+ }
+ 
+-/* With a panel open beside it, the canvas has no middle to spare. */
++/* How the run goes stands on the same line, from the left. */
+ @container workspace (width >= 660px) {
+-  @container canvas (width < 800px) {
++  @container canvas (width < 1280px) {
+     .step-dock {
+       right: 12px;
+       left: auto;
+@@ -9380,8 +9441,8 @@ select.value-select:not([multiple], [size]) {
+     }
+   }
+ 
+-  @container canvas (width < 620px) {
+-    .step-dock {
++  @container canvas (width < 800px) {
++    .canvas-column:has(> .timeline-dock:not([data-expanded='true'])) .step-dock {
+       bottom: calc(var(--canvas-bottom) + 52px);
+     }
+   }
+@@ -9395,7 +9456,7 @@ select.value-select:not([multiple], [size]) {
+ 
+   /* Ask AI has that corner on a small window. */
+   @media (width < 62rem) {
+-    @container canvas (width < 800px) {
++    @container canvas (width < 1280px) {
+       .step-dock {
+         bottom: calc(var(--canvas-bottom) + 52px);
+       }
+@@ -9411,6 +9472,52 @@ select.value-select:not([multiple], [size]) {
+   background: var(--color-bg);
+ }
+ 
++/* What it waits for stands beside what it did, and over it where there is no room. */
++.timeline-dock.flex-1 > .run-monitor > .review-panel {
++  flex: none;
++  height: auto;
++  margin: 0 20px 8px;
++  border-radius: 20px;
++  background: var(--color-surface);
++  box-shadow: var(--shadow-float);
++
++  & > .review-payload {
++    max-height: 40dvh;
++  }
++}
++
++.run-monitor > .review-panel ~ .activity-content {
++  flex: none;
++  overflow: visible;
++}
++
++@container workspace (width >= 1000px) {
++  .timeline-dock.flex-1 > .run-monitor:has(> .review-panel) {
++    display: grid;
++    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) min(480px, 42cqw);
++
++    & > .run-heading {
++      grid-column: 1 / -1;
++    }
++
++    & > .review-panel {
++      grid-area: 2 / 2 / -1;
++      align-self: start;
++      max-height: 100%;
++      margin: 0 20px 0 0;
++      border-bottom: 0;
++    }
++
++    & > .review-panel > .review-payload {
++      max-height: none;
++    }
++
++    & > .activity-content {
++      overflow: auto;
++    }
++  }
++}
++
+ /* On a page of its own, what it shows sits on cards like the dashboards'. */
+ .timeline-dock.flex-1 :is(.rows, .run-timeline > div:first-child, .run-output, .run-history) {
+   border-radius: 20px;
+@@ -9542,11 +9649,15 @@ select.value-select:not([multiple], [size]) {
+   .app-shell:has(> .assistant-tab)
+     .timeline-dock[data-expanded='true']
+     > .run-monitor
+-    > :not(:first-child) {
++    > :not(:first-child, .review-panel) {
+     padding-right: 46px;
+   }
+ 
+-  @container canvas (width < 800px) {
++  .app-shell:has(> .assistant-tab) .run-monitor > .review-panel {
++    margin-right: 58px;
++  }
++
++  @container canvas (width < 1280px) {
+     .app-shell:has(> .assistant-tab) .step-dock {
+       right: 52px;
+     }
+@@ -9598,6 +9709,17 @@ select.value-select:not([multiple], [size]) {
+   }
+ }
+ 
++/* A phone has room there for the run and what stops it, or for these words. */
++@media (width < 45rem) {
++  .app-shell:has(.timeline-dock:not([data-expanded='true']) .run-actions)
++    > .assistant-tab
++    > span {
++    padding: 12px;
++    font-size: 0;
++    gap: 0;
++  }
++}
++
+ /* Below the settings, so it never covers their Save. */
+ @media (width < 62rem) {
+   .app-shell:has(> .assistant-tab) .inspector-dock {
+@@ -10411,7 +10533,7 @@ select.value-select:not([multiple], [size]) {
+   animation: view-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
+ }
+ 
+-.inspector-dock > aside,
++.inspector-dock > *,
+ .run-output {
+   animation: inspector-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+ }
+@@ -10423,17 +10545,12 @@ select.value-select:not([multiple], [size]) {
+   }
+ }
+ 
+-/* The dock grows from its bar; dragging its edge follows the pointer. */
+-.timeline-dock {
+-  interpolate-size: allow-keywords;
+-  transition: height var(--motion-move);
+-}
+-
++/* Dragging its edge follows the pointer. Run activity takes its height at once:
++   the canvas frames itself again, and does that one time. */
+ .inspector-dock {
+   transition: width var(--motion-move);
+ }
+ 
+-:has(> .resize-handle:active) > :is(.timeline-dock, .inspector-dock),
+ :has(> * > .resize-handle:active) > .inspector-dock {
+   transition: none;
+ }
+@@ -10585,7 +10702,7 @@ select.value-select:not([multiple], [size]) {
+ .run-axis,
+ .run-timeline ol button {
+   display: grid;
+-  grid-template-columns: minmax(96px, 168px) minmax(0, 1fr) 76px;
++  grid-template-columns: minmax(96px, 168px) minmax(0, 1fr) 112px;
+   align-items: center;
+   gap: 12px;
+ }
+@@ -10594,7 +10711,7 @@ select.value-select:not([multiple], [size]) {
+   position: relative;
+   grid-template-columns: repeat(3, auto);
+   justify-content: space-between;
+-  margin: 10px 96px 2px 188px;
++  margin: 10px 132px 2px 188px;
+   color: var(--color-text-muted);
+   font-size: 12px;
+   font-variant-numeric: tabular-nums;
+@@ -11017,6 +11134,14 @@ select.value-select:not([multiple], [size]) {
+   transform: rotate(180deg);
+ }
+ 
++.run-state {
++  display: inline-block;
++
++  &::first-letter {
++    text-transform: uppercase;
++  }
++}
++
+ .run-state[data-state='succeeded'] {
+   color: var(--color-success);
+ }
+@@ -11053,7 +11178,8 @@ select.value-select:not([multiple], [size]) {
+   }
+ 
+   .flow,
+-  .eval-ticks {
++  .eval-ticks,
++  .inspector-dock {
+     animation: none;
+   }
+ 
+@@ -11064,7 +11190,7 @@ select.value-select:not([multiple], [size]) {
+   [cmdk-dialog] .token-card,
+   .notification-toast,
+   .step-toast,
+-  .inspector-dock > aside,
++  .inspector-dock > *,
+   .run-output,
+   .assistant-tab,
+   .assistant-turn,
+diff --git a/ui/src/review.ts b/ui/src/review.ts
+index 3207db4..b9ae69b 100644
+--- a/ui/src/review.ts
++++ b/ui/src/review.ts
+@@ -5,26 +5,28 @@
+ import { useEffect, useMemo, useState } from 'react'
+ 
+ import { pendingApproval } from './core/approvals'
+-import { useKept } from './kept'
++import { useKept, useKeptValues } from './kept'
+ import { fetchApprovals, type ApprovalInfo } from './liveClient'
+ import { useLive } from './liveStore'
+-import { editSession, useSessions } from './sessions'
++import { useWorkspace } from './store'
++
++/** The checkpoint that the run on screen waits at. */
++export function usePending() {
++  const events = useLive((s) => s.live.events)
++  const over = useLive(
++    (s) => s.live.state === 'cancelled' || s.live.state === 'succeeded',
++  )
++  return useMemo(() => (over ? null : pendingApproval(events)), [events, over])
++}
+ 
+ /** The checkpoint of the run on screen, and what the server says a person can
+  *  do there. */
+ export function useApproval() {
+-  const events = useLive((s) => s.live.events)
+   const execId = useLive(
+     (s) => s.live.executionId || s.audit?.executionId || null,
+   )
+   const serverUrl = useLive((s) => s.serverUrl)
+-  const over = useLive(
+-    (s) => s.live.state === 'cancelled' || s.live.state === 'succeeded',
+-  )
+-  const pending = useMemo(
+-    () => (over ? null : pendingApproval(events)),
+-    [events, over],
+-  )
++  const pending = usePending()
+   const pendingId = pending?.id
+   const [info, setInfo] = useState<ApprovalInfo | null>(null)
+   const [unavailableFor, setUnavailableFor] = useState<string | null>(null)
+@@ -69,10 +71,24 @@ export function useReviewForm(checkpoint: string | undefined) {
+   return { form, setForm, changes, setChanges }
+ }
+ 
+-/** Shows the review of the run on screen, ready to write in. */
++const aside = (checkpoint: string | undefined) => `review aside ${checkpoint}`
++
++/** Whether the person put this review aside, to decide later. */
++export const useAside = (checkpoint: string | undefined) =>
++  useKept(aside(checkpoint), false)
++
++/** Where the App keeps the workflow whose details are open. */
++export const DETAILS_OF = 'details of the workflow'
++
++/** Shows the review of the run on screen, in place of what stands there, and
++ *  takes the person to it. */
+ export function showReview() {
+-  if (!useSessions.getState().page) editSession({ open: true, maximized: true })
+-  requestAnimationFrame(() =>
+-    document.querySelector<HTMLElement>('.review-panel textarea')?.focus(),
+-  )
++  const id = pendingApproval(useLive.getState().live.events)?.id
++  if (!id) return
++  useKeptValues.setState({ [aside(id)]: false, [DETAILS_OF]: null })
++  useWorkspace.getState().selectNode(null)
++  requestAnimationFrame(() => {
++    const panel = document.querySelector<HTMLElement>('.review-panel')
++    ;(panel?.querySelector('textarea') ?? panel)?.focus()
++  })
+ }
+diff --git a/ui/src/sessions.test.ts b/ui/src/sessions.test.ts
+index 0a07229..13868a9 100644
+--- a/ui/src/sessions.test.ts
++++ b/ui/src/sessions.test.ts
+@@ -92,7 +92,7 @@ afterEach(() => {
+ describe('sessions', () => {
+   it('gives each workflow its own run, panel and step', async () => {
+     await openRun('alpha-1')
+-    editSession({ view: 'logs' })
++    editSession({ open: true, view: 'logs' })
+     useWorkspace.getState().selectNode('step')
+     expect(onScreen()).toBe('alpha-1')
+ 
+@@ -117,14 +117,14 @@ describe('sessions', () => {
+     const id = await useLive.getState().run('alpha.yaml', ['step'])
+     placeRun(id!, 'doc-alpha')
+     expect(onScreen()).toBeNull()
+-    expect(sessionOf('doc-alpha')).toMatchObject({ run: 'alpha-2', open: true })
++    expect(sessionOf('doc-alpha')).toMatchObject({ run: 'alpha-2', open: false })
+ 
+-    // It stops for a review while beta is on screen, and only alpha shows it.
++    // It stops for a review while beta is on screen, and moves no panel.
+     streams.get('alpha-2')!(event('alpha-2', 'ExecutionStarted', { workflow: 'alpha' }))
+     streams.get('alpha-2')!(event('alpha-2', 'ExecutionFinished', { state: 'paused' }))
+     expect(sessionOf()).toMatchObject({ open: false })
+     go('alpha')
+-    expect(sessionOf()).toMatchObject({ open: true, maximized: true })
++    expect(sessionOf()).toMatchObject({ open: false, maximized: false })
+     expect(useLive.getState().live.state).toBe('paused')
+   })
+ 
+@@ -175,7 +175,7 @@ describe('sessions', () => {
+   it('comes back after a reload, and goes on following a run', async () => {
+     states['alpha-1'] = 'running'
+     await openRun('alpha-1')
+-    editSession({ view: 'logs', viewport: { x: 1, y: 2, zoom: 0.5 } })
++    editSession({ open: true, view: 'logs', viewport: { x: 1, y: 2, zoom: 0.5 } })
+     go('beta')
+     states['beta-1'] = 'gone'
+     editSession({ run: 'beta-1' })
+diff --git a/ui/src/sessions.ts b/ui/src/sessions.ts
+index 7b32764..d3ed264 100644
+--- a/ui/src/sessions.ts
++++ b/ui/src/sessions.ts
+@@ -108,19 +108,11 @@ function letGo(run: string | undefined) {
+   useLive.getState().closeTab(run)
+ }
+ 
+-/** Puts a run in the panel of a workflow. */
++/** Puts a run in the panel of a workflow. The panel stays as the person left it,
++ *  open or not, but the list of runs gives way to the one that was chosen. */
+ export function placeRun(id: string, documentId = activeDocument()) {
+-  const before = sessionOf(documentId).run
+-  editSession(
+-    {
+-      run: id,
+-      open: true,
+-      // A run that waits for a person opens its review (REQ-UI-30).
+-      maximized: tabOf(id)?.live.state === 'paused',
+-      view: 'timeline',
+-    },
+-    documentId,
+-  )
++  const { run: before, view } = sessionOf(documentId)
++  editSession({ run: id, view: view === 'history' ? 'timeline' : view }, documentId)
+   if (before !== id) letGo(before)
+ }
+ 
+@@ -234,19 +226,6 @@ export function connectSessions(server: string) {
+       } else if (now.selectedNodeId !== before.selectedNodeId)
+         editSession({ selected: now.selectedNodeId })
+     }),
+-    useLive.subscribe((now, before) => {
+-      if (now.tabs === before.tabs) return
+-      for (const tab of now.tabs) {
+-        const was = before.tabs.find((t) => t.id === tab.id)
+-        if (tab.live.state !== 'paused' || !was || was.live.state === 'paused')
+-          continue
+-        // The same for a workflow that is not on screen: its review is open
+-        // when the person gets there.
+-        for (const [id, own] of Object.entries(useSessions.getState().byDocument))
+-          if (own?.run === tab.id)
+-            editSession({ open: true, maximized: true, view: 'timeline' }, id)
+-      }
+-    }),
+   ]
+   return () => stops.forEach((stop) => stop())
+ }

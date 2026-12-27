@@ -1,0 +1,9 @@
+9c41e07 feat(search): filter the results by price
+51b0c9a chore(deps): update eslint to 9.31
+e2f77d0 fix(cart): keep the cart after a login
+0a9d3c4 test(cart): cover an empty cart
+b7710fe feat(orders): download an invoice as a PDF
+6d02a15 fix(search): find names with accents
+f41c8e9 refactor(orders): split the order table
+38ce6b2 fix(checkout): show why a card was refused
+c90ab14 ci: run the tests on Node 24

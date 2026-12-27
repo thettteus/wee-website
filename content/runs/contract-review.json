@@ -1,0 +1,160 @@
+{
+ "id": "contract-review",
+ "recorded": {
+  "run": "contract-review-20261224T154038-512c2b",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-24"
+ },
+ "inputs": [
+  {
+   "name": "kestrel-agreement.md",
+   "text": "# Freight Services Agreement\n\nBetween Kestrel Freight (the Carrier) and Osier (the Customer).\nStart date: 1 March 2027. First term: 12 months.\n\n1. Services. The Carrier will collect finished furniture from the Customer's workshop and deliver it to the address on each booking. Bookings made before 2 pm are collected on the next working day. Later bookings are collected the day after.\n\n2. Term and renewal. This agreement renews by itself every year unless either party gives 90 days' notice.\n\n3. Rates and price changes. The rates for each route are listed in Schedule A and do not include VAT. The Carrier may change its rates at any time by giving 5 days' notice.\n\n4. Packing. The Customer will wrap and label the goods so that they can be handled safely. The Carrier may refuse goods that are not safely packed, and will say why on the day.\n\n5. Invoices and payment. Invoices are due within 14 days of the invoice date. One invoice covers one week of deliveries.\n\n6. Deliveries. The Carrier will give a two-hour delivery window the day before each delivery. It will report any delay within one working day and offer a new date. Two people will carry any item over 30 kg.\n\n7. Loss and damage. The Carrier's liability for loss or damage is limited to £100 per consignment. The Customer must report damage within 7 days of delivery, with photographs.\n\n8. Insurance. The Carrier will keep its vehicles and drivers insured for the whole of this agreement, and will send a copy of the policy on request.\n\n9. Confidentiality. Each party will keep the other's prices and customer addresses private, and will delete them when asked.\n\nSigned for Kestrel Freight: ____________\nSigned for Osier: ____________\n"
+  },
+  {
+   "name": "our-terms.md",
+   "text": "# Our terms for suppliers\n\n- Renewal: The agreement ends on its end date unless both sides sign a new one. Notice is never longer than 30 days.\n- Price increases: The supplier may raise prices once a year, by no more than 3%, with 60 days' notice.\n- Payment: The customer pays each invoice within 45 days of its date.\n- Loss and damage: The supplier covers the goods up to their full invoice value.\n- Leaving early: The customer may leave before the end date with 30 days' notice and pays no penalty.\n- Disputes: The law of England and Wales applies, and its courts decide.\n"
+  }
+ ],
+ "steps": [
+  {
+   "id": "read-agreement",
+   "title": "Read agreement",
+   "kind": "files",
+   "startMs": 0,
+   "endMs": 1
+  },
+  {
+   "id": "read-our-terms",
+   "title": "Read our terms",
+   "kind": "files",
+   "startMs": 0,
+   "endMs": 1
+  },
+  {
+   "id": "match-terms",
+   "title": "Match terms",
+   "kind": "ai",
+   "startMs": 1,
+   "endMs": 4346,
+   "output": {
+    "matches": [
+     {
+      "ourTerm": "Renewal",
+      "theirClause": "2. Term and renewal"
+     },
+     {
+      "ourTerm": "Price increases",
+      "theirClause": "3. Rates and price changes"
+     },
+     {
+      "ourTerm": "Payment",
+      "theirClause": "5. Invoices and payment"
+     },
+     {
+      "ourTerm": "Loss and damage",
+      "theirClause": "7. Loss and damage"
+     },
+     {
+      "ourTerm": "Leaving early",
+      "theirClause": "none"
+     },
+     {
+      "ourTerm": "Disputes",
+      "theirClause": "none"
+     }
+    ],
+    "supplier": "Kestrel Freight"
+   }
+  },
+  {
+   "id": "find-gaps",
+   "title": "Find gaps",
+   "kind": "ai",
+   "startMs": 4347,
+   "endMs": 8218,
+   "output": {
+    "missing": [
+     {
+      "ourTerm": "Leaving early",
+      "ourRule": "The customer may leave before the end date with 30 days' notice and pays no penalty.",
+      "whyItMatters": "Without it, we could be held liable for penalties if we terminate the agreement early."
+     },
+     {
+      "ourTerm": "Disputes",
+      "ourRule": "The law of England and Wales applies, and its courts decide.",
+      "whyItMatters": "Without it, we would have no clear legal framework to resolve conflicts arising from the agreement."
+     }
+    ]
+   }
+  },
+  {
+   "id": "compare-clauses",
+   "title": "Compare clauses",
+   "kind": "ai",
+   "startMs": 4347,
+   "endMs": 15190,
+   "output": {
+    "breaks": [
+     {
+      "clause": 2,
+      "subject": "Renewal",
+      "quote": "This agreement renews by itself every year unless either party gives 90 days' notice.",
+      "ourRule": "The agreement ends on its end date unless both sides sign a new one. Notice is never longer than 30 days.",
+      "whyItMatters": "We would have 30 days' notice for renewal, but this clause gives 90 days' notice."
+     },
+     {
+      "clause": 3,
+      "subject": "Price increases",
+      "quote": "The Carrier may change its rates at any time by giving 5 days' notice.",
+      "ourRule": "The supplier may raise prices once a year, by no more than 3%, with 60 days' notice.",
+      "whyItMatters": "We would have 60 days' notice for price increases, but this clause gives 5 days' notice."
+     },
+     {
+      "clause": 5,
+      "subject": "Payment",
+      "quote": "Invoices are due within 14 days of the invoice date.",
+      "ourRule": "The customer pays each invoice within 45 days of its date.",
+      "whyItMatters": "We would have 45 days for payment, but this clause gives 14 days."
+     },
+     {
+      "clause": 7,
+      "subject": "Loss and damage",
+      "quote": "The Carrier's liability for loss or damage is limited to £100 per consignment.",
+      "ourRule": "The supplier covers the goods up to their full invoice value.",
+      "whyItMatters": "We would have full invoice value coverage, but this clause limits it to £100."
+     }
+    ]
+   }
+  },
+  {
+   "id": "write-note",
+   "title": "Write note",
+   "kind": "ai",
+   "startMs": 15191,
+   "endMs": 27703,
+   "output": {
+    "decision": "ask for changes",
+    "form": "one page",
+    "note": "# Before we sign with Kestrel Freight\n\n## Change\n\n### Clause 2: Renewal\n- Now: This agreement renews by itself every year unless either party gives 90 days' notice.\n- Why it matters: We would have 30 days' notice for renewal, but this clause gives 90 days' notice.\n- Ask for: The agreement ends on its end date unless both sides sign a new one. Notice is never longer than 30 days.\n\n### Clause 3: Price increases\n- Now: The Carrier may change its rates at any time by giving 5 days' notice.\n- Why it matters: We would have 60 days for price increases, but this clause gives 5 days' notice.\n- Ask for: The supplier may raise prices once a year, by no more than 3%, with 60 days' notice.\n\n### Clause 5: Payment\n- Now: Invoices are due within 14 days of the invoice date.\n- Why it matters: We would have 45 days for payment, but this clause gives 14 days.\n- Ask for: The customer pays each invoice within 45 days of its date.\n\n### Clause 7: Loss and damage\n- Now: The Carrier's liability for loss or damage is limited to £100 per consignment.\n- Why it matters: We would have full invoice value coverage, but this clause limits it to £100.\n- Ask for: The supplier covers the goods up to their full invoice value.\n\n## Add\n\n### Leaving early\n- Why it matters: Without it, we could be held liable for penalties if we terminate the agreement early.\n- Ask for: The customer may leave before the end date with 30 days' notice and pays no penalty.\n\n### Disputes\n- Why it matters: Without it, we would have no clear legal framework to resolve conflicts arising from the agreement.\n- Ask for: The law of England and Wales applies, and its courts decide."
+   }
+  },
+  {
+   "id": "save-review",
+   "title": "Save review",
+   "kind": "files",
+   "startMs": 27704,
+   "endMs": null
+  }
+ ],
+ "approval": {
+  "what": "contract-review.md",
+  "payload": "# Before we sign with Kestrel Freight\n\n## Change\n\n### Clause 2: Renewal\n- Now: This agreement renews by itself every year unless either party gives 90 days' notice.\n- Why it matters: We would have 30 days' notice for renewal, but this clause gives 90 days' notice.\n- Ask for: The agreement ends on its end date unless both sides sign a new one. Notice is never longer than 30 days.\n\n### Clause 3: Price increases\n- Now: The Carrier may change its rates at any time by giving 5 days' notice.\n- Why it matters: We would have 60 days for price increases, but this clause gives 5 days' notice.\n- Ask for: The supplier may raise prices once a year, by no more than 3%, with 60 days' notice.\n\n### Clause 5: Payment\n- Now: Invoices are due within 14 days of the invoice date.\n- Why it matters: We would have 45 days for payment, but this clause gives 14 days.\n- Ask for: The customer pays each invoice within 45 days of its date.\n\n### Clause 7: Loss and damage\n- Now: The Carrier's liability for loss or damage is limited to £100 per consignment.\n- Why it matters: We would have full invoice value coverage, but this clause limits it to £100.\n- Ask for: The supplier covers the goods up to their full invoice value.\n\n## Add\n\n### Leaving early\n- Why it matters: Without it, we could be held liable for penalties if we terminate the agreement early.\n- Ask for: The customer may leave before the end date with 30 days' notice and pays no penalty.\n\n### Disputes\n- Why it matters: Without it, we would have no clear legal framework to resolve conflicts arising from the agreement.\n- Ask for: The law of England and Wales applies, and its courts decide."
+ },
+ "revisions": [
+  {
+   "feedback": "Half as long, please.",
+   "newPayload": "# Before we sign with Kestrel Freight\n\n## Change\n- Clause 2: Renewal: The agreement ends on its end date unless both sides sign a new one. Notice is never longer than 30 days.\n- Clause 3: Price increases: The supplier may raise prices once a year, by no more than 3%, with 60 days' notice.\n- Clause 5: Payment: The customer pays each invoice within 45 days of its date.\n- Clause 7: Loss and damage: The supplier covers the goods up to their full invoice value.\n\n## Add\n- Leaving early: The customer may leave before the end date with 30 days' notice and pays no penalty.\n- Disputes: The law of England and Wales applies, and its courts decide.",
+   "ms": 5894
+  }
+ ]
+}

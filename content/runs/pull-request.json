@@ -1,0 +1,137 @@
+{
+ "id": "pull-request",
+ "recorded": {
+  "run": "pull-request-20261224T154212-042bbf",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-24"
+ },
+ "inputs": [
+  {
+   "name": "refunds.diff",
+   "text": "Refund an order from the admin page. The customer gets an email.\n\ndiff --git a/src/refund.ts b/src/refund.ts\nnew file mode 100644\n--- /dev/null\n+++ b/src/refund.ts\n@@ -0,0 +1,17 @@\n+import { logger } from \"./logger\";\n+import { sendReceipt } from \"./mail\";\n+import type { Order } from \"./order\";\n+\n+const PAYMENTS = \"https://payments.example/v1/refunds\";\n+const KEY = process.env.PAYMENTS_KEY;\n+\n+// Gives the money of an order back.\n+export async function refund(order: Order, cents: number) {\n+  logger.info(\"refund started\", { order: order.id, email: order.email });\n+\n+  const headers = { authorization: `Bearer ${KEY}` };\n+  const body = JSON.stringify({ order: order.id, amount: cents / 100 });\n+  const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body });\n+  await sendReceipt(order, cents).catch(() => {});\n+  return answer.json();\n+}\n"
+  },
+  {
+   "name": "code-rules.md",
+   "text": "# Rules for our code\n\n- Personal data: A log line has ids only, and never a name, an email or an address.\n- Money: An amount is always in whole cents and is never divided.\n- Timeouts: A fetch has a signal, for example AbortSignal.timeout(5000).\n- Errors: A catch logs the error with logger.error or throws it again.\n"
+  },
+  {
+   "name": "checklist.md",
+   "text": "# What a pull request comes with\n\n- Tests: A new function has a test file.\n- Changelog: A change that a customer can see has a line in CHANGELOG.md.\n"
+  }
+ ],
+ "steps": [
+  {
+   "id": "read-change",
+   "title": "Read change",
+   "kind": "files",
+   "startMs": 0,
+   "endMs": 1
+  },
+  {
+   "id": "read-checklist",
+   "title": "Read checklist",
+   "kind": "files",
+   "startMs": 0,
+   "endMs": 1
+  },
+  {
+   "id": "read-code-rules",
+   "title": "Read code rules",
+   "kind": "files",
+   "startMs": 0,
+   "endMs": 2
+  },
+  {
+   "id": "find-gaps",
+   "title": "Find gaps",
+   "kind": "ai",
+   "startMs": 1,
+   "endMs": 2136,
+   "output": {
+    "missing": [
+     {
+      "aRule": "Tests",
+      "toAdd": "Add a test file for the refund function in src/refund.ts."
+     },
+     {
+      "aRule": "Changelog",
+      "toAdd": "Add a line in CHANGELOG.md for the refund functionality."
+     }
+    ]
+   }
+  },
+  {
+   "id": "check-lines",
+   "title": "Check lines",
+   "kind": "ai",
+   "startMs": 2,
+   "endMs": 10733,
+   "output": {
+    "checks": [
+     {
+      "aRule": "Personal data",
+      "line": "logger.info(\"refund started\", { order: order.id, email: order.email });",
+      "lineDoes": "Logs order id and email",
+      "newLine": "logger.info(\"refund started\", { order: order.id });",
+      "problem": "Logs email, which is personal data",
+      "verdict": "breaks"
+     },
+     {
+      "aRule": "Money",
+      "line": "const body = JSON.stringify({ order: order.id, amount: cents / 100 });",
+      "lineDoes": "Sends amount in dollars",
+      "newLine": "const body = JSON.stringify({ order: order.id, amount: cents });",
+      "problem": "Sends amount in dollars, which is not whole cents",
+      "verdict": "breaks"
+     },
+     {
+      "aRule": "Timeouts",
+      "line": "const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body });",
+      "lineDoes": "Performs a fetch without timeout",
+      "newLine": "const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body, signal: AbortSignal.timeout(5000) });",
+      "problem": "No timeout for fetch",
+      "verdict": "breaks"
+     },
+     {
+      "aRule": "Errors",
+      "line": "await sendReceipt(order, cents).catch(() => {});",
+      "lineDoes": "Catches errors but does not log them",
+      "newLine": "await sendReceipt(order, cents).catch((error) => logger.error(error));",
+      "problem": "Errors are not logged",
+      "verdict": "breaks"
+     }
+    ]
+   }
+  },
+  {
+   "id": "write-review",
+   "title": "Write review",
+   "kind": "ai",
+   "startMs": 10733,
+   "endMs": 19443,
+   "output": {
+    "decision": "ask for changes",
+    "form": "whole review",
+    "review": "# Before you merge\n\n## Change\n### Personal data\n- Now: `logger.info(\"refund started\", { order: order.id, email: order.email });`\n- Problem: Logs email, which is personal data\n- Change to: `logger.info(\"refund started\", { order: order.id });`\n\n### Money\n- Now: `const body = JSON.stringify({ order: order.id, amount: cents / 100 });`\n- Problem: Sends amount in dollars, which is not whole cents\n- Change to: `const body = JSON.stringify({ order: order.id, amount: cents });`\n\n### Timeouts\n- Now: `const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body });`\n- Problem: No timeout for fetch\n- Change to: `const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body, signal: AbortSignal.timeout(5000) });`\n\n### Errors\n- Now: `await sendReceipt(order, cents).catch(() => {});`\n- Problem: Errors are not logged\n- Change to: `await sendReceipt(order, cents).catch((error) => logger.error(error));`\n\n## Add\n### Tests\n- Add a test file for the refund function in src/refund.ts.\n### Changelog\n- Add a line in CHANGELOG.md for the refund functionality."
+   }
+  },
+  {
+   "id": "save-review",
+   "title": "Save review",
+   "kind": "files",
+   "startMs": 19443,
+   "endMs": null
+  }
+ ],
+ "approval": {
+  "what": "pull-request-review.md",
+  "payload": "# Before you merge\n\n## Change\n### Personal data\n- Now: `logger.info(\"refund started\", { order: order.id, email: order.email });`\n- Problem: Logs email, which is personal data\n- Change to: `logger.info(\"refund started\", { order: order.id });`\n\n### Money\n- Now: `const body = JSON.stringify({ order: order.id, amount: cents / 100 });`\n- Problem: Sends amount in dollars, which is not whole cents\n- Change to: `const body = JSON.stringify({ order: order.id, amount: cents });`\n\n### Timeouts\n- Now: `const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body });`\n- Problem: No timeout for fetch\n- Change to: `const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body, signal: AbortSignal.timeout(5000) });`\n\n### Errors\n- Now: `await sendReceipt(order, cents).catch(() => {});`\n- Problem: Errors are not logged\n- Change to: `await sendReceipt(order, cents).catch((error) => logger.error(error));`\n\n## Add\n### Tests\n- Add a test file for the refund function in src/refund.ts.\n### Changelog\n- Add a line in CHANGELOG.md for the refund functionality."
+ },
+ "revisions": [
+  {
+   "feedback": "Make it a short list, please.",
+   "newPayload": "# Before you merge\n\n## Change\n### Personal data\n- logger.info(\"refund started\", { order: order.id, email: order.email });: Logs email, which is personal data\n### Money\n- const body = JSON.stringify({ order: order.id, amount: cents / 100 });: Sends amount in dollars, which is not whole cents\n### Timeouts\n- const answer = await fetch(PAYMENTS, { method: \"POST\", headers, body });: No timeout for fetch\n### Errors\n- await sendReceipt(order, cents).catch(() => {});: Errors are not logged\n\n## Add\n### Tests\n- Add a test file for the refund function in src/refund.ts.\n### Changelog\n- Add a line in CHANGELOG.md for the refund functionality.",
+   "ms": 5594
+  }
+ ]
+}

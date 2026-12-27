@@ -1,0 +1,99 @@
+/* The place beside the words. The globe takes its measure from it, and is larger. */
+.room {
+  grid-area: 1 / 2 / -1 / 3;
+}
+
+/* Scene.tsx says where it stands, and where the globe is in it. */
+.stage {
+  position: absolute;
+  pointer-events: none;
+  /* Else Safari starts to select when one turns the globe. */
+  -webkit-user-select: none;
+  user-select: none;
+
+  & canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* One sees a globe from near a little larger than it is. */
+  & .hand {
+    position: absolute;
+    top: var(--y);
+    left: var(--x);
+    width: calc(2.0966 * var(--r));
+    border-radius: 50%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: pan-y;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+}
+
+.ground {
+  font-family: var(--mono);
+}
+
+/* The step that waits for you, opened. It lies on the globe. */
+.approve {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  background: var(--color-accent);
+  box-shadow:
+    0 0 0 3px #181916,
+    0 0 0 4.5px var(--color-accent),
+    0 10px 24px rgb(0 0 0 / 0.5);
+  color: var(--color-accent-contrast);
+  font: 600 15px/1 var(--ui);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  overflow: clip;
+  pointer-events: auto;
+  transition:
+    width 640ms var(--ease),
+    opacity 280ms,
+    visibility 280ms;
+
+  &[data-open] {
+    width: 126px;
+    opacity: 1;
+    visibility: visible;
+  }
+
+  &:hover {
+    background: #f4ff86;
+  }
+
+  /* It has a lime ring already, so this one is white and stands outside. */
+  &:focus-visible {
+    outline-color: #f1f1ea;
+    outline-offset: 7px;
+  }
+
+  & svg {
+    flex: none;
+    width: 16px;
+  }
+}
+
+@media (width < 68rem) {
+  .room {
+    grid-area: 3 / 1;
+  }
+}

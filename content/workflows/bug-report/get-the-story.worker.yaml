@@ -1,0 +1,37 @@
+id: get-the-story
+version: 1.0.0
+description: Takes the steps, what should have happened and what happened out of a customer's message.
+objective: Take the facts a developer needs out of a customer's message.
+constraints:
+  - Use only what the customer wrote. Do not guess the cause.
+  - Leave out the customer's name, greetings and requests for money.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: What the customer did and saw, in order.
+  rules:
+    - steps are the actions that lead to the problem, in order, one short sentence each, such as "Open the cart". Stop at the step after which it went wrong. What the page said and what the customer did later are not steps.
+    - expected is one short sentence that says what should have happened.
+    - happened is one short sentence that says what happened instead, with the words on the screen.
+    - worksWhen is one short sentence that says when it does work, or "not said".
+    - device is the device and the browser, or "not said".
+  successCriteria:
+    - Every fact is in the message.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [steps, expected, happened, worksWhen, device]
+    properties:
+      steps: { type: array, minItems: 1, maxItems: 5, items: { type: string, maxLength: 120 } }
+      expected: { type: string, maxLength: 160 }
+      happened: { type: string, maxLength: 160 }
+      worksWhen: { type: string, maxLength: 160 }
+      device: { type: string, maxLength: 60 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 700

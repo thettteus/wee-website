@@ -1,0 +1,169 @@
+/* The title on one side, and on the other a plain list that opens one answer at a time. */
+.questions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 32px 64px;
+  align-items: start;
+
+  /* It stays while the questions go by. */
+  & > :first-child {
+    position: sticky;
+    top: calc(var(--bar) + 28px);
+  }
+
+  & > :last-child {
+    margin-inline: calc(-1 * var(--out));
+  }
+
+  & h2 {
+    max-width: 8em;
+    margin: 0 0 20px -0.04em;
+  }
+
+  & details {
+    border-top: 1px solid var(--line);
+  }
+
+  & details:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  & summary {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 55px;
+    padding: 12px var(--out);
+    font: 500 18px/1.3 var(--display);
+    letter-spacing: -0.015em;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A plus that becomes a minus. */
+  & summary::after {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background:
+      linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+    transition: background-size 260ms var(--ease);
+    content: '';
+  }
+
+  & [open] summary::after {
+    background-size:
+      100% 1.5px,
+      1.5px 0;
+  }
+
+  & details p {
+    max-width: 40em;
+    padding: 0 var(--out) 24px;
+    color: var(--color-text-muted);
+  }
+
+  /* Where the browser can, the answer opens instead of appearing. */
+  & details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 320ms var(--ease),
+      content-visibility 320ms allow-discrete;
+  }
+
+  & [open]::details-content {
+    height: auto;
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    interpolate-size: allow-keywords;
+  }
+}
+
+/* Who answers. */
+.maker {
+  display: grid;
+  gap: 18px;
+  max-width: 27rem;
+  margin: 30px 0 0 calc(-1 * var(--out));
+  color: var(--color-text-muted);
+  font-size: 16px;
+  line-height: 1.45;
+
+  & header {
+    display: flex;
+    gap: 18px;
+    align-items: end;
+  }
+
+  & header > div {
+    flex: 1;
+  }
+
+  & img {
+    flex: none;
+    border-radius: 20px;
+    object-fit: cover;
+  }
+
+  & h3 {
+    margin-bottom: 3px;
+    color: var(--color-text);
+    font-size: 24px;
+  }
+
+  & header p {
+    line-height: 1.3;
+  }
+
+  & header p + p {
+    margin-top: 3px;
+    color: var(--color-text-subtle);
+    font-size: 15px;
+  }
+
+  & > :last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 22px;
+    margin-block: -10px;
+  }
+
+  & a {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  & a:hover {
+    text-decoration: underline;
+  }
+
+  & svg {
+    width: 17px;
+  }
+}
+
+@media (width < 68rem) {
+  .questions {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > :first-child {
+      position: static;
+    }
+  }
+
+  .maker {
+    margin-right: calc(-1 * var(--out));
+  }
+}

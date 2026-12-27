@@ -1,0 +1,142 @@
+/* A file, as an editor shows it: its name on top, and its lines with their numbers. */
+.file {
+  --mark: var(--chart-fail);
+
+  border-radius: 17px;
+  background: var(--page);
+  box-shadow: inset 0 0 0 1px var(--line);
+
+  & figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 24px;
+    justify-content: space-between;
+    padding: 14px var(--in);
+    border-bottom: 1px solid var(--line);
+    font: 600 14px/1.3 var(--ui);
+  }
+
+  & figcaption span {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  & pre {
+    padding: 12px 0;
+    font-size: 12.5px;
+    line-height: 21px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  & pre > * {
+    position: relative;
+    display: block;
+    min-height: 21px;
+    padding: 0 18px 0 54px;
+    text-decoration: none;
+  }
+
+  & pre > *::before {
+    position: absolute;
+    left: 0;
+    width: 38px;
+    color: var(--color-text-subtle);
+    text-align: right;
+    content: attr(data-n) / '';
+  }
+}
+
+/* What the page says about a line has the same mark as the number of that line. */
+.mark,
+.file pre [data-found='true']::before {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mark) 15%, transparent);
+  color: color-mix(in srgb, var(--mark) var(--ink, 72%), var(--color-text));
+  font: 600 12px/22px var(--ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.file pre [data-found='true']::before {
+  left: 10px;
+  width: 32px;
+  line-height: 21px;
+}
+
+.file pre [data-found='true'] {
+  cursor: pointer;
+}
+
+/* The one that is open. */
+[aria-pressed='true'] > .mark,
+.file pre [data-here='true']::before {
+  background: var(--mark);
+  color: var(--on-mark, #ffffff);
+}
+
+.file del,
+.file pre [data-here='true'] {
+  background: color-mix(in srgb, var(--mark) 12%, transparent);
+
+  & b {
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--mark) 24%, transparent);
+    font-weight: 500;
+  }
+}
+
+.file ins {
+  background: color-mix(in srgb, var(--chart-ok) 14%, transparent);
+
+  & b {
+    padding: 2px 0;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--chart-ok) 30%, transparent);
+    font-weight: 500;
+  }
+}
+
+/* Something that is not there, or that waits. */
+.mark[data-kind='wait'] {
+  --mark: var(--chart-wait);
+  --ink: 62%;
+  --on-mark: var(--color-accent-contrast);
+}
+
+.mark {
+  --mark: var(--chart-fail);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .file ins {
+    animation: open 420ms var(--ease);
+  }
+}
+
+@keyframes open {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@media (width < 68rem) {
+  .file pre {
+    font-size: 11.5px;
+    line-height: 20px;
+  }
+
+  .file pre > * {
+    min-height: 20px;
+    padding: 0 12px 0 46px;
+  }
+
+  .file pre > *::before {
+    width: 34px;
+  }
+
+  .file pre [data-found='true']::before {
+    left: 6px;
+    line-height: 20px;
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "wee-site",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 4321",
+    "build": "next build",
+    "postbuild": "! grep -o 'Attempted to call [A-Za-z]*' out/index.html",
+    "preview": "npx serve out --listen 4321",
+    "lint": "eslint .",
+    "check": "tsc --noEmit && eslint . && node --test \"{lib,content}/*.test.ts\""
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
+    "typescript": "6.0"
+  },
+  "browserslist": [
+    "chrome >= 123",
+    "edge >= 123",
+    "firefox >= 120",
+    "safari >= 17.5"
+  ]
+}

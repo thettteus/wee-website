@@ -1,0 +1,103 @@
+/* The app in a window of its own, in the theme of the page. The frame says where the app ends:
+   around it the page goes on, and the wheel moves the page also inside it. */
+.window {
+  position: relative;
+  padding: 0 var(--nest) var(--nest);
+  border-radius: 24px;
+  background: light-dark(#ffffff, #30312d);
+  box-shadow:
+    0 0 0 1px light-dark(rgb(24 25 22 / 0.12), rgb(255 255 255 / 0.16)),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.08)),
+    0 40px 80px -36px light-dark(rgb(24 25 22 / 0.4), rgb(0 0 0 / 0.9));
+  color: var(--color-text);
+  color-scheme: var(--scheme);
+  scroll-margin-top: 10px;
+  /* With its bar and the page's, the whole window fits the screen. */
+  --height: clamp(500px, 100svh - var(--bar) - 104px, 760px);
+
+  & iframe {
+    display: block;
+    width: 100%;
+    height: var(--height);
+    border: 0;
+    border-radius: 16px;
+    background: var(--color-canvas);
+  }
+}
+
+.bar {
+  display: flex;
+  gap: 12px 28px;
+  align-items: center;
+  min-height: 68px;
+  padding: 10px 6px 10px var(--in);
+  font: 400 15px/1.4 var(--ui);
+
+  & p {
+    flex: 1;
+    color: var(--color-text-muted);
+  }
+
+  & :global(.button) {
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+}
+
+/* A button with only an icon, at the end of the bar. */
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border-radius: 12px;
+  color: var(--color-text-muted);
+
+  & svg {
+    width: 18px;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+    color: var(--color-text);
+  }
+}
+
+@media (scripting: none) {
+  .window iframe {
+    display: none;
+  }
+}
+
+@media (width < 68rem) {
+  .window {
+    border-radius: 22px;
+
+    /* A finger on the canvas would move the canvas, not the page. */
+    & iframe {
+      height: 560px;
+      pointer-events: none;
+    }
+  }
+
+  .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px var(--in) 14px;
+
+    /* What stands under it stays where it is when the words change. */
+    & p {
+      grid-column: 1 / -1;
+      min-height: 4.2em;
+    }
+  }
+
+  .icon {
+    grid-area: 1 / 2;
+    margin-right: -8px;
+  }
+}

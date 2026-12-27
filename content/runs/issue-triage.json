@@ -1,0 +1,15 @@
+{
+  "file": "id: issue-triage\nversion: 0.1.0\ninputs:\n  - { name: issueFile, required: true }\nnodes:\n  - id: read-issue\n    tool:\n      toolName: filesystem\n      input: { op: read, path: \"${input:issueFile}\" }\n    contextPolicy: { mode: parent-only }\n  - id: classify\n    worker: issue-classifier@0.1.0\n  - id: save-label\n    tool:\n      toolName: filesystem\n      input: { op: write, path: triage-label.txt, content: \"${classify.label}\" }\n    contextPolicy: { mode: parent-only }\nedges:\n  - { from: read-issue, to: classify }\n  - { from: classify, to: save-label }\nbudget:\n  maxCostUsd: 0.05\n  maxTokens: 8000\n  maxDurationMs: 60000\n  maxRetriesPerNode: 1\n",
+  "terminal": [
+    {
+      "command": "wee validate workflow.yaml",
+      "output": "workflow.yaml: valid (issue-triage@0.1.0, 3 node(s))",
+      "exit": 0
+    },
+    {
+      "command": "wee run workflow.yaml --input issueFile=issue-1042.md",
+      "output": "▶ issue-triage@0.1.0\n  · read-issue\n  ⚙ read-issue  tool call\n  ✓ read-issue  $0.0000  0 tok  (running $0.0000)\n  · classify\n  ✓ classify  $0.0000  288 tok  (running $0.0000)\n  · save-label\n\npaused — 3 node(s), $0.0000, 288 tokens\nwee: engine: approval required: node \"save-label\" requires approval for filesystem.write",
+      "exit": 1
+    }
+  ]
+}

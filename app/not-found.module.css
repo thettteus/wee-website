@@ -1,0 +1,26 @@
+/* In the dark, as the page begins and ends. */
+.lost {
+  background: linear-gradient(#0f100e, var(--color-canvas) 70svh);
+
+  & > section {
+    display: grid;
+    gap: 22px;
+    align-content: center;
+    justify-items: start;
+    min-height: 60svh;
+    padding: calc(var(--bar) + 16px) var(--side) 28px;
+  }
+
+  & h1 {
+    margin-left: -0.05em;
+    font-size: clamp(46px, 7.4vw, 112px);
+    font-weight: 450;
+    line-height: 0.96;
+    letter-spacing: -0.05em;
+  }
+
+  /* Its words on the page's side, as the footer's button. */
+  & > section > a {
+    margin: 10px 0 0 calc(-1 * var(--in));
+  }
+}

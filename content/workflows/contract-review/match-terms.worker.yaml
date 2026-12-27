@@ -1,0 +1,42 @@
+id: match-terms
+version: 1.0.0
+description: Finds the clause of the agreement that deals with each of our terms, or notes that there is none.
+objective: Take our own terms one at a time and find the clause of the supplier's agreement about the same subject.
+constraints:
+  - Use only the two documents you are given.
+  - Expect some of our terms to have no clause. Never pair a term with a clause about something else.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: Every one of our terms is paired with its clause, or marked as missing.
+  rules:
+    - matches has exactly one entry for each line of our terms, in the same order, and nothing after the last one. ourTerm is the word before the colon.
+    - theirClause is the number and title of the clause that covers the same topic, even if it says the opposite of what we want. If no clause covers that topic, theirClause is "none". A clause is not a match because it sounds legal.
+    - supplier is the name of the company that provides the service in the agreement, never the customer.
+  successCriteria:
+    - Each theirClause is about the same subject as our term, or is "none".
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [matches, supplier]
+    properties:
+      matches:
+        type: array
+        minItems: 1
+        maxItems: 12
+        items:
+          type: object
+          additionalProperties: false
+          required: [ourTerm, theirClause]
+          properties:
+            ourTerm: { type: string, maxLength: 60 }
+            theirClause: { type: string, maxLength: 60 }
+      supplier: { type: string, maxLength: 60 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 600

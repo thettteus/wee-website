@@ -1,0 +1,2 @@
+# Steps can read and write files inside this folder only.
+workspaceRoot: ${WEE_WORKSPACE_ROOT:-.}

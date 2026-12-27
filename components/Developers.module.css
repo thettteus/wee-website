@@ -1,0 +1,67 @@
+.uses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 16px;
+  margin-top: 36px;
+
+  & h3 {
+    padding-left: var(--out);
+    font-size: 19px;
+  }
+
+  & a {
+    margin-right: var(--out);
+    color: var(--color-text-muted);
+    font-size: 15px;
+  }
+
+  & li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-content: start;
+    align-items: baseline;
+  }
+
+  & pre {
+    grid-column: 1 / -1;
+    padding: 16px var(--out);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--color-text-muted);
+    font-size: 13px;
+    line-height: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  & b {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  & del,
+  & ins {
+    display: block;
+    margin-inline: calc(-1 * var(--out));
+    padding-inline: var(--out);
+    background: color-mix(in srgb, var(--chart-fail) 24%, transparent);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  & ins {
+    background: color-mix(in srgb, var(--chart-ok) 26%, transparent);
+  }
+}
+
+@media (width < 68rem) {
+  .uses {
+    grid-template-columns: minmax(0, 1fr);
+
+    & pre {
+      font-size: 12px;
+    }
+  }
+}

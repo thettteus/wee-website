@@ -1,0 +1,157 @@
+.get {
+  padding-bottom: var(--gap);
+}
+
+/* A square step and a round one, as the app draws a tool and an AI step. */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto minmax(224px, 1fr) auto auto;
+  column-gap: 16px;
+}
+
+.way {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 18px;
+  border-radius: 28px;
+  color: var(--color-text);
+
+  &[data-kind='ai'] {
+    border-radius: 48px;
+    background: var(--color-step-ai);
+  }
+
+  & header {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 46px;
+  }
+
+  & h3 {
+    margin-right: auto;
+    font-size: 24px;
+  }
+
+  & :global(.choice) {
+    margin-inline: -12px;
+  }
+
+  & :global(.step-icon) {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+
+  & :global(.step-icon[data-icon='ai']) {
+    border-radius: 50%;
+  }
+
+  & :global(.step-icon) svg {
+    width: 24px;
+  }
+
+  & > p {
+    color: var(--color-text-muted);
+    font-size: 16px;
+  }
+
+  & > button {
+    justify-self: start;
+    min-width: 218px;
+    margin-inline: calc(-1 * var(--in));
+  }
+}
+
+.lines,
+.page {
+  margin-inline: calc(-1 * var(--in));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+  font-size: 12.5px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.lines {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  padding: 20px var(--in);
+  line-height: 1.6;
+
+  & code {
+    font-size: 1em;
+  }
+
+  /* Not part of what is copied. */
+  & code::before {
+    color: var(--color-text-subtle);
+    content: '$ ' / '';
+  }
+}
+
+/* The whole page of instructions, to read before it is copied. */
+.page {
+  height: 0;
+  min-height: 100%;
+  padding: 20px var(--in);
+  color: var(--color-text-muted);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  mask: linear-gradient(#000 calc(100% - 64px), transparent);
+}
+
+/* Under each card, on the line of its words: what to look at before, and how to undo it. */
+.sure {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 30px;
+  color: var(--color-text-muted);
+  font-size: 16px;
+
+  & p {
+    padding-inline: var(--out);
+  }
+
+  & b {
+    color: var(--color-text);
+    font-weight: 500;
+  }
+
+  & code {
+    white-space: nowrap;
+  }
+}
+
+@media (width < 68rem) {
+  .sure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    row-gap: 16px;
+  }
+
+  .way {
+    grid-row: auto;
+    grid-template-rows: auto minmax(200px, 1fr) auto auto;
+
+    &[data-kind='ai'] {
+      border-radius: 40px;
+    }
+
+    & header {
+      flex-wrap: wrap;
+    }
+
+    & > button {
+      justify-self: stretch;
+    }
+  }
+}

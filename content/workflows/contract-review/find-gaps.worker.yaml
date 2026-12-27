@@ -1,0 +1,42 @@
+id: find-gaps
+version: 1.0.0
+description: Lists what our terms ask for and the agreement never mentions, and why that matters.
+objective: List each of our terms that was matched with "none", because the agreement never mentions it.
+constraints:
+  - We are the customer in this agreement. The terms are there to protect us.
+  - Use only our terms and the list of matches you are given.
+  - A term matched with a clause is not yours to report. Another step does that.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: A list of our terms that the agreement never mentions.
+  rules:
+    - missing has one item for each entry of matches where theirClause is "none", and no other item.
+    - ourTerm is copied from matches. ourRule is copied from our terms word for word, everything after the colon.
+    - whyItMatters is exactly one sentence for the owner of a small workshop, about what we could not do if the agreement never says this. It starts with "Without it, we".
+  successCriteria:
+    - No term in missing was matched with a clause.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [missing]
+    properties:
+      missing:
+        type: array
+        maxItems: 12
+        items:
+          type: object
+          additionalProperties: false
+          required: [ourTerm, ourRule, whyItMatters]
+          properties:
+            ourTerm: { type: string, maxLength: 60 }
+            ourRule: { type: string, maxLength: 160 }
+            whyItMatters: { type: string, maxLength: 180 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 800

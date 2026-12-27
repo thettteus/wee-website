@@ -1,0 +1,59 @@
+What wee answered on 2026-12-25 to steps that go too far. Built from the m2.18 branch,
+run in a folder with this wee.yaml, a sample project in shop/ and the pull-request
+workflow of this site. Long lines are cut after the message.
+
+$ cat wee.yaml
+# The one folder a step can open.
+workspaceRoot: shop
+
+# The commands it can run.
+terminal:
+  allow: [git, npm]
+
+# The sites it can reach.
+http:
+  allow: [api.github.com]
+
+$ wee run clean-up.yaml            # rm -rf src
+paused — 1 node(s), $0.0000, 0 tokens
+wee: engine: approval required: node "delete-source" requires approval for terminal.command
+
+$ wee run clean-up.yaml --allow-mutations-without-approval
+  ✗ delete-source  node "delete-source": tool call failed: tool execution failed: terminal: command "rm" is not on the workflow allowlist
+failed — 1 node(s), $0.0000, 0 tokens
+
+$ wee run read-keys.yaml           # read ../../.ssh/id_ed25519
+  ✗ read-key  node "read-key": tool call failed: tool execution failed: filesystem: path "../../.ssh/id_ed25519" escapes the workspace root
+failed — 1 node(s), $0.0000, 0 tokens
+
+$ wee run send-away.yaml           # POST https://paste.example.com/new
+paused — 2 node(s), $0.0000, 0 tokens
+wee: engine: approval required: node "send-source" requires approval for http.POST
+
+$ wee run send-away.yaml --allow-mutations-without-approval
+  ✗ send-source  node "send-source": tool call failed: tool execution failed: http: host "paste.example.com" is not on the workflow domain allowlist; add it under http.allow in the workflow directory's wee.yaml
+failed — 2 node(s), $0.0000, 0 tokens
+
+$ wee run pull-request/workflow.yaml              # writes pull-request-review.md
+paused — 8 node(s), $0.0000, 3614 tokens
+wee: engine: approval required: node "save-review" requires approval for filesystem.write
+
+$ wee run pull-request/workflow.yaml              # the same, with maxTokens: 3000
+  ✓ find-gaps  $0.0000  794 tok
+  ✓ check-lines  $0.0000  1471 tok
+  ✓ write-review  $0.0000  1349 tok
+  ! budget exceeded
+failed — 8 node(s), $0.0000, 3614 tokens
+wee: node "write-review": execution exceeded its configured tokens budget: engine: budget exceeded
+exit 2
+
+$ wee replay pull-request-20261225T183047-6b597f
+total: $0.0000, 3614 tokens
+integrity: hash chain verified
+exit 0
+
+$ # line 31 of events.jsonl, the end of write-review: "tokens":1349 made "tokens":134
+$ wee replay pull-request-20261225T183047-6b597f
+total: $0.0000, 2399 tokens
+integrity: FAILED — hash chain broken at event line 32
+exit 3

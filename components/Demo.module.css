@@ -1,0 +1,151 @@
+.demo {
+  position: relative;
+  padding: var(--gap) var(--side) clamp(48px, 5vw, 80px);
+
+  /* The dots of the app's canvas (ui/src/index.css), every 18 px. The first ones come at the very
+     end of the first screen, barely there, and they are whole where the window is. */
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: -90px 0 0;
+    background: radial-gradient(circle, color-mix(in srgb, var(--color-text-subtle) 34%, transparent) 1px, transparent 1px) 50% 0 / 18px 18px;
+    mask: linear-gradient(transparent, rgb(0 0 0 / 0.35) 90px, #000 378px);
+    content: '';
+  }
+
+  /* The steps come on stage when the app has them. */
+  & iframe {
+    transition: opacity 700ms ease;
+  }
+
+  & [data-stage='loading'] iframe {
+    opacity: 0;
+  }
+}
+
+.guide {
+  /* Three ports on a wire. The wire is drawn as far as the visitor has come. */
+  & ol {
+    --wire: 24px;
+
+    display: flex;
+    gap: calc(var(--wire) + 16px);
+    color: var(--color-text-subtle);
+    font: 500 14px/1 var(--ui);
+  }
+
+  & li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: color 200ms ease;
+  }
+
+  & li + li::before,
+  & li + li::after {
+    position: absolute;
+    right: calc(100% + 8px);
+    width: var(--wire);
+    height: 1.5px;
+    background: var(--color-border);
+    content: '';
+  }
+
+  & li + li::after {
+    background: var(--color-text);
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 500ms var(--ease);
+  }
+
+  & li:is([data-done='true'], [aria-current])::after {
+    scale: 1;
+  }
+
+  & li i {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: 5px;
+    transition:
+      background 200ms ease,
+      border-color 200ms ease;
+  }
+
+  & li:is([data-done='true'], [aria-current]) {
+    color: var(--color-text);
+
+    & i {
+      border-color: var(--color-text);
+    }
+  }
+
+  & li[data-done='true'] i {
+    background: var(--color-text);
+    color: var(--color-bg);
+  }
+
+  /* As the logo: a port with its middle filled. */
+  & li[aria-current] i::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--color-text);
+    content: '';
+  }
+
+  & li svg {
+    width: 14px;
+  }
+}
+
+.can {
+  display: flex;
+  gap: 8px;
+}
+
+.none {
+  padding: 72px 24px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (width >= 68rem) {
+  .can [data-phone] {
+    display: none;
+  }
+}
+
+@media (width < 68rem) {
+  .can {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    min-height: 44px;
+    margin-inline: calc(-1 * var(--in));
+
+    & button {
+      flex: 1;
+    }
+  }
+
+  /* On a phone the guide presses the buttons, and the app takes the finger only while there is
+     something to read. */
+  .demo [data-reading='true'] iframe {
+    pointer-events: auto;
+  }
+}
+
+/* No room for the wire. */
+@media (width < 24rem) {
+  .guide ol {
+    gap: 12px;
+
+    & li::before,
+    & li::after {
+      content: none;
+    }
+  }
+}

@@ -1,0 +1,984 @@
+/* The three ways, and what the one that is on shows. */
+.bar {
+  display: flex;
+  gap: 12px 28px;
+  align-items: center;
+  margin: 0 0 14px calc(-1 * var(--in));
+  font: 400 15px/1.4 var(--ui);
+
+  & p {
+    color: var(--color-text-muted);
+  }
+
+  & span {
+    transition: opacity 240ms ease;
+  }
+
+  & span[aria-hidden='true'] {
+    opacity: 0;
+  }
+}
+
+/* The app's canvas, with nothing of the app around it. */
+.stage {
+  --air: 20px;
+  --chat: clamp(340px, 33.4cqw, 460px);
+  --step: clamp(176px, 17cqw, 236px);
+  --wire: clamp(30px, 3.8cqw, 52px);
+  /* Where three steps stand in what a panel leaves of the canvas. */
+  --beside: calc((100cqw - var(--chat) - 2 * var(--air) - 3 * var(--step) - 2 * var(--wire)) / 2);
+  /* The app's own tones, where the page has none under the same name. */
+  --soft: color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
+  --glide: 900ms var(--ease);
+
+  position: relative;
+  height: clamp(584px, 100svh - 160px, 620px);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--color-text-subtle) 34%, transparent) 1px, transparent 1px) 50% 0 / 18px 18px,
+    var(--color-canvas);
+  box-shadow: inset 0 0 0 1px var(--line);
+  container-type: inline-size;
+  font: 400 14px/1.5 var(--ui);
+  overflow: clip;
+  cursor: default;
+}
+
+/* What floats on the canvas comes and goes. */
+.panel,
+.written {
+  transition:
+    translate var(--glide),
+    opacity 360ms ease,
+    visibility 360ms;
+
+  &[data-on='false'] {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.panel {
+  position: absolute;
+  border-radius: 18px;
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px light-dark(rgb(24 25 22 / 0.06), rgb(0 0 0 / 0.3)),
+    0 24px 56px -20px light-dark(rgb(24 25 22 / 0.28), rgb(0 0 0 / 0.7));
+}
+
+.panel i,
+.flow i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--tool-other);
+  color: #ffffff;
+
+  & svg {
+    width: 16px;
+  }
+
+  &[data-kind='files'] {
+    background: var(--tool-files);
+  }
+
+  &[data-kind='http'] {
+    background: var(--tool-http);
+  }
+
+  &[data-kind='ai'] {
+    border-radius: 50%;
+    background: var(--color-ai);
+    color: var(--color-ai-contrast);
+  }
+}
+
+/* A letter that is being typed has the caret after it. */
+.stage [data-typing='true']::after {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.15em;
+  margin-left: 1px;
+  background: var(--color-text);
+  vertical-align: -0.2em;
+  content: '';
+}
+
+/* ---- Say it ---- */
+
+/* Empty, it is a large box to write in. What comes back needs room, so it grows. */
+.chat {
+  inset: calc(50% - 158px) auto calc(50% - 158px) 50%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: var(--chat);
+  scale: 1.3;
+  translate: -50%;
+  transition:
+    inset var(--glide),
+    scale var(--glide),
+    translate var(--glide),
+    opacity 360ms ease,
+    visibility 360ms;
+
+  &[data-sent='true'] {
+    inset: var(--air) auto var(--air) 50%;
+    scale: 1;
+  }
+
+  /* Saved, it makes room for the steps. */
+  &[data-saved='true'] {
+    translate: calc(50cqw - 100% - var(--air));
+  }
+}
+
+.name {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  padding: 12px 18px 10px;
+  line-height: 1.3;
+
+  & > :is(svg, i) {
+    grid-row: span 2;
+  }
+
+  & > svg {
+    width: 18px;
+  }
+
+  & b {
+    font-weight: 600;
+  }
+
+  & small {
+    color: var(--color-text-muted);
+    font-size: 12px;
+  }
+}
+
+/* It starts at the top, and once it is full it stays at its end. */
+.thread {
+  display: flex;
+  flex-direction: column-reverse;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 14px calc(100% - 14px), transparent);
+
+  & > div {
+    display: grid;
+    flex: none;
+    gap: 14px;
+    margin-bottom: auto;
+    padding: 12px 18px 16px;
+  }
+
+  & > [data-empty='true'] {
+    margin-bottom: 0;
+  }
+}
+
+.intro {
+  color: var(--color-text-muted);
+
+  & b {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--color-text);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+}
+
+.request {
+  justify-self: end;
+  max-width: 88%;
+  padding: 9px 14px;
+  border-radius: 18px;
+  background: var(--soft);
+
+  & small {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 12px;
+  }
+}
+
+.trace {
+  color: var(--color-text-muted);
+  font-size: 13px;
+
+  & :is(p, li) {
+    display: flex;
+    gap: 6px;
+  }
+
+  & b {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  & small {
+    margin-left: auto;
+    color: var(--color-text-subtle);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  & ol {
+    display: grid;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  & li::before {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    margin-top: 4px;
+    border: 1.6px solid var(--color-border-strong);
+    border-top-color: var(--color-text);
+    border-radius: 50%;
+    content: '';
+  }
+
+  & li[data-done='true']::before {
+    border: 0;
+    background: var(--code-text);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 8.5 3.2 3.2L13 4.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat;
+  }
+
+  /* The words as they come, at their end. */
+  & pre {
+    display: flex;
+    flex-direction: column-reverse;
+    height: 128px;
+    margin: 8px 0 0 18px;
+    padding: 0 10px 8px;
+    border-radius: 8px;
+    background: var(--soft);
+    font-size: 11.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow: hidden;
+    mask-image: linear-gradient(transparent, #000 24px);
+  }
+
+  & pre > span {
+    flex: none;
+  }
+}
+
+.draft {
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  font-size: 13px;
+
+  & > div {
+    display: grid;
+    grid-template-columns: 9.8em minmax(0, 1fr);
+    padding: 6px 14px;
+  }
+
+  & > div + div {
+    border-top: 1px solid var(--color-border);
+  }
+
+  & dt {
+    font-weight: 600;
+  }
+
+  & dd {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.saved {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 14px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 13px;
+
+  & small {
+    color: var(--color-text-subtle);
+    font-size: 12px;
+  }
+}
+
+.compose {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+
+.decide {
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+
+  & > * {
+    padding: 8px 12px;
+    border-radius: 17px;
+    background: var(--soft);
+    line-height: 18px;
+    transition: scale 160ms ease;
+  }
+
+  & > :first-child {
+    margin-right: auto;
+  }
+
+  & b {
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-weight: 600;
+  }
+}
+
+.box {
+  display: grid;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--soft) 55%, var(--color-surface));
+
+  & p {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  & b {
+    font-weight: 600;
+  }
+
+  & small {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & .text {
+    display: block;
+    min-height: 58px;
+    padding: 8px 6px 4px;
+    font-size: 14px;
+
+    & span {
+      color: var(--color-text-subtle);
+    }
+  }
+
+  & .send {
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--soft);
+    color: var(--color-text-subtle);
+    transition: scale 160ms ease;
+
+    & svg {
+      width: 16px;
+    }
+
+    & span {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: currentColor;
+    }
+
+    &:not([data-state='']) {
+      background: var(--color-accent);
+      color: var(--color-accent-contrast);
+    }
+  }
+}
+
+.stage [data-pressed='true'] {
+  scale: 0.9;
+}
+
+/* ---- Draw it ---- */
+
+.flow {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: flex;
+  gap: var(--wire);
+  align-items: start;
+  translate: var(--beside) -50%;
+  transition:
+    scale var(--glide),
+    translate var(--glide);
+
+  &[data-shift='after'] {
+    translate: calc(100cqw - var(--chat) - 3 * var(--air) - 4 * var(--step) - 3 * var(--wire)) -50%;
+  }
+
+  /* All of them, as large as they fit. */
+  &[data-shift='whole'] {
+    scale: 1.14;
+    translate: calc((100cqw - 4 * var(--step) - 3 * var(--wire)) / 2) -50%;
+  }
+
+  /* As a card of the app's canvas: a tool on paper, a model in the other theme. */
+  & li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 10px;
+    align-content: start;
+    width: var(--step);
+    min-height: 96px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--color-step);
+    box-shadow:
+      0 0 0 1px var(--color-step-line),
+      0 1px 2px light-dark(rgb(24 25 22 / 0.1), rgb(0 0 0 / 0.4)),
+      0 10px 24px -8px light-dark(rgb(24 25 22 / 0.24), rgb(0 0 0 / 0.6));
+    color: var(--color-text);
+    font-size: 12px;
+    line-height: 1.4;
+    transition:
+      opacity 420ms ease,
+      scale 600ms var(--ease);
+  }
+
+  & li[data-kind='ai'] {
+    border-radius: 22px;
+    background: var(--color-step-ai);
+  }
+
+  /* The one that was just added is the one that is open. */
+  & li[data-new='true'] {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  & li[data-on='false'] {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  & li[data-on='true'] {
+    transition-delay: calc(sibling-index() * 170ms);
+  }
+
+  & li[data-new='true'] {
+    transition-delay: 200ms;
+  }
+
+  & i {
+    grid-row: span 2;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+
+    & svg {
+      width: 20px;
+    }
+  }
+
+  & li[data-kind='files'] i {
+    background: var(--tool-files);
+  }
+
+  & li[data-kind='ai'] i {
+    border-radius: 50%;
+    background: var(--color-ai);
+    color: var(--color-ai-contrast);
+  }
+
+  & b {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & small {
+    color: var(--color-text-muted);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  & p {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  & em {
+    color: light-dark(#a15c00, #f2ba68);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* The connection from the step before. */
+  & li + li::before,
+  & li + li::after {
+    position: absolute;
+    top: 31px;
+    left: calc(-1 * var(--wire));
+    width: var(--wire);
+    height: 1.5px;
+    background: light-dark(#6d6f66, #96988b);
+    content: '';
+  }
+
+  & li + li::after {
+    left: -8px;
+    width: 8px;
+    height: 9px;
+    margin-top: -3.75px;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  /* Where the next step goes. */
+  & li > span {
+    position: absolute;
+    top: 19px;
+    left: calc(100% + 14px);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 50%;
+    background: var(--color-surface);
+
+    & svg {
+      width: 14px;
+    }
+
+    &[data-pressed='true'] {
+      border-color: transparent;
+      background: var(--color-accent);
+      color: var(--color-accent-contrast);
+      scale: 1.12;
+    }
+  }
+}
+
+.picker {
+  top: 50%;
+  left: calc(var(--beside) + 3 * var(--step) + 2 * var(--wire) + 52px);
+  width: min(340px, var(--chat));
+  max-height: calc(100% - 2 * var(--air));
+  padding-bottom: 6px;
+  font-size: 13px;
+  translate: 0 -50%;
+
+  &[data-on='false'] {
+    translate: 0 calc(-50% + 10px);
+  }
+
+  & > p {
+    padding: 13px 16px 12px;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-text-subtle);
+    font-size: 14px;
+  }
+
+  & > small {
+    display: block;
+    padding: 9px 16px 0;
+    color: var(--color-text-muted);
+    font-size: 12px;
+
+    & b {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+  }
+
+  & ul {
+    padding: 0 6px;
+  }
+
+  & li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    min-height: 38px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  & li:first-child {
+    min-height: 0;
+    padding-block: 8px 3px;
+    color: var(--color-text-muted);
+    font-size: 12px;
+  }
+
+  & li[data-here='true'] {
+    background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  }
+
+  & li b {
+    font-weight: 600;
+  }
+
+  & li small {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+  }
+}
+
+.settings {
+  top: 50%;
+  right: var(--air);
+  width: var(--chat);
+  translate: 0 -50%;
+
+  &[data-on='false'] {
+    translate: calc(100% + 2 * var(--air)) -50%;
+  }
+
+  /* Once the list is gone. */
+  &[data-on='true'] {
+    transition-delay: 240ms;
+  }
+
+  & > p + p {
+    display: grid;
+    gap: 8px;
+    padding: 14px 18px 20px;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 13px;
+
+    & b {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+  }
+
+  & code {
+    min-height: 60px;
+    padding: 9px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--soft);
+    color: var(--color-text);
+    font-size: 13px;
+    line-height: 20px;
+
+    & span {
+      color: var(--color-text-subtle);
+    }
+  }
+}
+
+/* ---- Write it ---- */
+
+.written {
+  position: absolute;
+  inset: var(--air);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+
+  & > figure {
+    position: relative;
+  }
+
+  & figcaption {
+    padding: 11px 18px;
+    font: 600 13px/1.3 var(--mono);
+  }
+
+  & pre {
+    padding: 8px 0;
+    line-height: 18px;
+  }
+
+  & figure:first-child pre > * {
+    min-height: 18px;
+  }
+
+  & pre > [data-on='false'] {
+    visibility: hidden;
+  }
+}
+
+.terminal {
+  background: #1b1c19;
+
+  & figcaption {
+    border-bottom: 1px solid var(--line);
+    font-family: var(--ui);
+  }
+
+  & pre {
+    padding: 14px 18px;
+    color: var(--color-text-muted);
+    font-size: 12.5px;
+    line-height: 21px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  & pre > * {
+    display: block;
+    min-height: 21px;
+  }
+
+  & b {
+    color: var(--color-text);
+    font-weight: 600;
+
+    &::before {
+      color: var(--color-accent);
+      content: '$ ';
+    }
+  }
+
+  & span + b {
+    margin-top: 21px;
+  }
+
+  & [data-kind='ok'] {
+    color: var(--chart-ok);
+  }
+
+  & [data-kind='wait'] {
+    color: var(--chart-wait);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .trace li:not([data-done='true'])::before {
+    animation: turning 900ms linear infinite;
+  }
+
+  .draft > div,
+  .saved,
+  .request {
+    animation: rise 420ms var(--ease);
+  }
+}
+
+@keyframes turning {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* Less wide, the steps stand under each other. */
+@media (width < 68rem) {
+  .bar {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    margin-left: -4px;
+
+    & p {
+      padding-left: 4px;
+    }
+  }
+
+  .stage {
+    --step: 240px;
+    --wire: 26px;
+    --beside: calc((100cqw - var(--chat) - 2 * var(--air) - var(--step)) / 2);
+
+    height: 600px;
+    border-radius: 22px;
+  }
+
+  .flow {
+    flex-direction: column;
+
+    &[data-shift='after'] {
+      translate: var(--beside) -50%;
+    }
+
+    &[data-shift='whole'] {
+      scale: 1;
+      translate: calc((100cqw - var(--step)) / 2) -50%;
+    }
+
+    & li {
+      min-height: 0;
+    }
+
+    & li + li::before,
+    & li + li::after {
+      top: calc(-1 * var(--wire));
+      left: 31px;
+      width: 1.5px;
+      height: var(--wire);
+    }
+
+    & li + li::after {
+      top: -8px;
+      width: 9px;
+      height: 8px;
+      margin: 0 0 0 -3.75px;
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+    }
+
+    & li > span {
+      top: calc(100% + 12px);
+      left: 19px;
+    }
+  }
+
+  .picker {
+    right: var(--air);
+    left: auto;
+  }
+
+  .written {
+    font-size: 12px;
+  }
+}
+
+/* On a phone what opens comes from below, and the canvas moves up to show the step it is about. */
+@media (width < 40rem) {
+  .stage {
+    --air: 10px;
+    --chat: calc(100cqw - 2 * var(--air));
+    --step: min(260px, 100cqw - 60px);
+    --middle: calc((100cqw - var(--step)) / 2);
+  }
+
+  .chat {
+    inset: calc(50% - 184px) auto calc(50% - 184px) 50%;
+    scale: 1;
+
+    /* Of the conversation, the sentence stays, over what came out of it. */
+    &[data-saved='true'] {
+      inset: var(--air) auto calc(100% - 206px) 50%;
+      translate: -50%;
+
+      & .compose,
+      & .request ~ * {
+        display: none;
+      }
+    }
+  }
+
+  .flow {
+    translate: var(--middle) -50%;
+
+    &[data-shift='list'] {
+      translate: var(--middle) calc(-100% - 90px);
+    }
+
+    &[data-shift='after'] {
+      translate: var(--middle) calc(-100% + 32px);
+
+      & li > span {
+        display: none;
+      }
+    }
+  }
+
+  /* Under the sentence. */
+  [data-way='0'] > .flow {
+    translate: var(--middle) -78px;
+  }
+
+  .picker,
+  .settings {
+    inset: auto var(--air) var(--air);
+    width: auto;
+    translate: 0;
+
+    &[data-on='false'] {
+      translate: 0 24px;
+    }
+  }
+
+  .written {
+    inset: var(--air);
+    grid-template-columns: minmax(0, 1fr);
+
+    & > figure {
+      grid-area: 1 / 1;
+    }
+
+    & pre {
+      font-size: 11px;
+      line-height: 17px;
+    }
+
+    & figure:first-child pre > * {
+      min-height: 17px;
+    }
+  }
+
+  /* It comes over the file, once that is written. */
+  .terminal {
+    align-self: end;
+    min-height: 62%;
+
+    &[data-on='false'] {
+      translate: 0 40px;
+    }
+
+    & pre > * {
+      min-height: 17px;
+    }
+
+    & span + b {
+      margin-top: 10px;
+    }
+  }
+}
+
+@container (width >= 340px) and (width < 40rem) {
+  .chat:not([data-sent='true']) {
+    inset: calc(50% - 162px) auto calc(50% - 162px) 50%;
+  }
+}
+
+/* Where nothing moves, nothing may lie over the file. */
+@media (width < 40rem) and (prefers-reduced-motion: reduce) {
+  .written {
+    grid-auto-rows: max-content;
+    overflow-y: auto;
+
+    & > figure {
+      grid-area: auto;
+    }
+  }
+}

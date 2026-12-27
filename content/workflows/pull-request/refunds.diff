@@ -1,0 +1,24 @@
+Refund an order from the admin page. The customer gets an email.
+
+diff --git a/src/refund.ts b/src/refund.ts
+new file mode 100644
+--- /dev/null
++++ b/src/refund.ts
+@@ -0,0 +1,17 @@
++import { logger } from "./logger";
++import { sendReceipt } from "./mail";
++import type { Order } from "./order";
++
++const PAYMENTS = "https://payments.example/v1/refunds";
++const KEY = process.env.PAYMENTS_KEY;
++
++// Gives the money of an order back.
++export async function refund(order: Order, cents: number) {
++  logger.info("refund started", { order: order.id, email: order.email });
++
++  const headers = { authorization: `Bearer ${KEY}` };
++  const body = JSON.stringify({ order: order.id, amount: cents / 100 });
++  const answer = await fetch(PAYMENTS, { method: "POST", headers, body });
++  await sendReceipt(order, cents).catch(() => {});
++  return answer.json();
++}

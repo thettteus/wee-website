@@ -1,0 +1,39 @@
+id: find-gaps
+version: 1.0.0
+description: Lists the files that our checklist asks for and the change does not have.
+objective: Look at the names of the files in a code change, and find what our checklist asks for and the change does not have.
+constraints:
+  - Use only our checklist and the names of the files in the change. A name stands after "+++ b/".
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: A list of what the change still needs.
+  rules:
+    - missing has one item for each line of the checklist whose file the change does not touch, and no other item.
+    - aRule is only the name in front of the colon, like "Tests". What stands after the colon is not in aRule.
+    - toAdd is one short sentence that tells the teammate what to add. It starts with "Add" and names the file or the function.
+  successCriteria:
+    - No file of the change is reported as missing.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [missing]
+    properties:
+      missing:
+        type: array
+        maxItems: 6
+        items:
+          type: object
+          additionalProperties: false
+          required: [aRule, toAdd]
+          properties:
+            aRule: { type: string, maxLength: 40 }
+            toAdd: { type: string, pattern: '^Add ', maxLength: 140 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 600

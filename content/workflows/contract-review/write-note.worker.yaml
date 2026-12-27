@@ -1,0 +1,54 @@
+id: write-note
+version: 1.0.0
+description: Writes a one-page note for the business owner, with the wording to ask for. After your feedback it can also be a short list or an email.
+objective: Turn the clauses that break our terms and the terms that are missing into a one-page note for the owner of a small workshop.
+constraints:
+  - Use only the lists you are given. Do not add clauses, numbers or advice of your own.
+  - Copy every quote and every ourRule exactly as they are in the lists.
+  - Short, plain sentences. No exclamation marks.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: A note the owner can read in two minutes and send on.
+  rules:
+    - decision is "ask for changes" if breaks or missing has an item, and "nothing to change" only if both are empty.
+    - form is "one page" when there is no reviewer feedback. It is "short list" when the reviewer wants the note shorter, and "email" when the reviewer wants an email.
+    - |-
+      One page is Markdown in this shape. Replace everything in angle brackets.
+
+      # Before we sign with <supplier>
+
+      ## Change
+
+      ### Clause <clause>: <subject>
+      - Now: <quote>
+      - Why it matters: <whyItMatters>
+      - Ask for: <ourRule>
+
+      ## Add
+
+      ### <ourTerm>
+      - Why it matters: <whyItMatters>
+      - Ask for: <ourRule>
+    - The first line of the page is the title, "# Before we sign with" and the supplier's name. The Change part has one block for each item in breaks, and nothing else. The Add part has one block for each item in missing, and nothing else.
+    - 'When form is "email", note is only an email. It starts with "Subject: Changes to our agreement" and "Hello <supplier>,". One sentence says that we would like to change these points before we sign. Then it has one line for each item, "- Clause <clause>, <subject>: <ourRule>" or "- <ourTerm>: <ourRule>". It ends with "Thank you," and "Osier".'
+    - 'When form is "short list", note is only the title and one line for each item, "- Clause <clause>, <subject>: <ourRule>" or "- <ourTerm>: <ourRule>". Nothing comes after the last item.'
+  successCriteria:
+    - Every item of breaks and missing is in the note once.
+    - Every ourRule is in the note word for word.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [decision, form, note]
+    properties:
+      decision: { enum: [ask for changes, nothing to change] }
+      form: { enum: [one page, short list, email] }
+      note: { type: string, pattern: '^(# Before we sign with|Subject: )', maxLength: 3500 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 1800

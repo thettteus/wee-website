@@ -1,0 +1,69 @@
+id: release-notes
+version: 1.0.0
+inputs:
+  - name: commits
+    default: commits-2.4.txt
+    description: "The commits of this release, one on each line, as git log --oneline prints them"
+  - name: version
+    default: "2.4"
+    description: The number of this release
+  - name: notes
+    default: notes-2.4.md
+    description: Where to save the notes
+
+nodes:
+  - id: read-commits
+    tool:
+      toolName: filesystem
+      input: { op: read, path: "${input:commits}" }
+
+  # Which commits a customer can see is a rule, not a guess, so a command applies it.
+  - id: leave-out-chores
+    tool:
+      toolName: terminal
+      input:
+        command: awk
+        args:
+          - |-
+            BEGIN {
+              n = f = out = 0
+              rows = split(ARGV[1], row, /\r?\n/)
+              for (i = 1; i <= rows; i++) {
+                if (row[i] == "") continue
+                line = row[i]; sub(/^[0-9a-f]+ /, "", line)
+                kind = line; sub(/[(:!].*/, "", kind)
+                text = line; sub(/^[^:]*: /, "", text)
+                area = line; if (area ~ /^[a-z]+\(/) { sub(/^[a-z]+\(/, "", area); sub(/\).*/, "", area) } else area = "shop"
+                if (kind == "feat") { n++; news = news n ". " text " (" area ")\n" }
+                else if (kind == "fix") { f++; fixes = fixes f ". " text " (" area ")\n" }
+                else out++
+              }
+              print "Version " ARGV[2] ": " n " new, " f " fixed, " out " left out."
+              print "\nNew, " n " in all\n" news "\nFixed, " f " in all\n" fixes
+            }
+          - "${read-commits.content}"
+          - "${input:version}"
+
+  - id: say-it-plainly
+    worker: say-it-plainly@1.0.0
+  - id: write-notes
+    worker: write-notes@1.0.0
+
+  # Writing a file waits for a person. "Request changes" sends the note back to write-notes.
+  - id: save-notes
+    revise: write-notes
+    tool:
+      toolName: filesystem
+      input: { op: write, path: "${input:notes}", content: "${write-notes.notes}" }
+
+edges:
+  - { from: read-commits, to: leave-out-chores }
+  - { from: leave-out-chores, to: say-it-plainly }
+  - { from: say-it-plainly, to: write-notes }
+  - { from: write-notes, to: save-notes }
+
+budget:
+  maxCostUsd: 0.05
+  maxTokens: 12000
+  maxDurationMs: 120000
+  maxRetriesPerNode: 2

@@ -1,0 +1,641 @@
+/* Colors come from the app (ui/src/index.css) under the same names. Each one
+   holds its light and dark value, so a theme is only a color-scheme. */
+:root {
+  --scheme: light dark;
+  color-scheme: var(--scheme);
+  --color-bg: light-dark(#f7f7f4, #21221f);
+  --color-surface: light-dark(#ffffff, #2b2c28);
+  --color-border: light-dark(#dcdcd5, #4b4d45);
+  --color-border-strong: light-dark(#82827b, #96988b);
+  --color-text: light-dark(#181916, #f0f0ea);
+  --color-text-muted: light-dark(#52544c, #c6c8bd);
+  --color-text-subtle: light-dark(#61635b, #b1b3a5);
+  --color-accent: light-dark(#effb52, #edfa65);
+  --color-accent-contrast: #191b10;
+  --color-focus: light-dark(#575c07, #edfa65);
+  --color-canvas: light-dark(#e9eae2, #1a1b18);
+  --color-step: light-dark(#ffffff, #34362f);
+  --color-step-ai: light-dark(#f1f2e8, #1d1e1a);
+  --color-step-line: light-dark(rgb(24 25 22 / 0.1), rgb(255 255 255 / 0.13));
+  --color-ai: light-dark(#22231f, #edfa65);
+  --color-ai-contrast: light-dark(#effb52, #191b10);
+  --tool-files: light-dark(#0b8577, #0f8d7f);
+  --tool-http: light-dark(#2467e8, #2f6fee);
+  --tool-other: light-dark(#2b2c28, #11120f);
+  --chart-ok: light-dark(#12a06a, #26a871);
+  --chart-fail: light-dark(#d42a3c, #d83545);
+  --chart-ai: light-dark(#e4f34b, #edfa65);
+  --chart-ai-line: light-dark(#87941b, transparent);
+  --chart-tool: light-dark(#2f7bf6, #4b8dff);
+  --chart-wait: light-dark(#e07800, #d68b1f);
+
+  /* A hairline, a contact shadow and, in the dark, light on the upper edge. */
+  --line: light-dark(rgb(24 25 22 / 0.1), rgb(255 255 255 / 0.1));
+  --shadow-sheet:
+    0 0 0 1px var(--line),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.05)),
+    0 1px 2px light-dark(rgb(24 25 22 / 0.05), rgb(0 0 0 / 0.3)),
+    0 24px 48px -32px light-dark(rgb(24 25 22 / 0.28), rgb(0 0 0 / 0.7));
+
+  /* Source text, in the app's own colors for done, link and wait. */
+  --code-text: light-dark(#0a7552, #86dcb9);
+  --code-word: light-dark(#2457d6, #a9c3ff);
+  --code-number: light-dark(#955200, #f2ba68);
+
+  --display: var(--font-display), system-ui, sans-serif;
+  --text: var(--font-text), system-ui, sans-serif;
+  /* What the app itself is set in. Used only where the page shows the app. */
+  --ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* The page is the app's own background, and what stands on it is a card of the app. */
+  --page: light-dark(#f7f7f4, #111110);
+  --panel: light-dark(#eeeee9, #262724);
+  --card: light-dark(#ffffff, #1b1c19);
+
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --side: max(40px, (100vw - 1320px) / 2);
+  /* Words stand on the page's sides. A card goes past them by as much as it holds its own words in,
+     and so does a box inside a card. So all words begin on one line, and none over a round corner. */
+  --out: 28px;
+  --nest: 8px;
+  --in: calc(var(--out) - var(--nest));
+  --gap: clamp(72px, 7.2vw, 124px);
+  --bar: 72px;
+}
+
+:root[data-theme='light'] {
+  --scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --scheme: dark;
+}
+
+/* Dark in both themes. What wears the other theme inside it is light. */
+.night {
+  color-scheme: dark;
+  color: var(--color-text);
+}
+
+/* Wears the other theme, as an AI step does in the app. */
+.flip {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .flip {
+    color-scheme: light;
+  }
+}
+
+:root[data-theme='dark'] .flip {
+  color-scheme: light;
+}
+
+@media (width < 68rem) {
+  :root {
+    --side: 24px;
+    --out: 16px;
+    --nest: 4px;
+  }
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--page);
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--color-border-strong) transparent;
+  scroll-padding-top: var(--bar);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  color: var(--color-text);
+  font: 400 17px/1.5 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure,
+pre {
+  margin: 0;
+  padding: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(36px, 4.3vw, 62px);
+  font-weight: 450;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+h3 {
+  font-size: 21px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+button,
+input,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+svg {
+  display: block;
+}
+
+code,
+pre,
+kbd {
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* What more than one section uses is in :where(), so that a section's own stylesheet wins
+   whichever of the two loads first. */
+
+/* A section: full width, content between the page's sides. */
+:where(.section) {
+  position: relative;
+  padding: var(--gap) var(--side) 0;
+  /* A link to it stops at its title, not at the space before it. */
+  scroll-margin-top: calc(28px - var(--gap));
+}
+
+.lede {
+  max-width: 30em;
+  color: var(--color-text-muted);
+  font-size: clamp(17px, 1.25vw, 18px);
+  line-height: 1.5;
+}
+
+/* A title, and beside it, on its last line, what it means. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px 64px;
+  align-items: end;
+  margin-bottom: clamp(26px, 3vw, 46px);
+
+  & h2 {
+    max-width: 11.2em;
+    margin-left: -0.04em;
+  }
+
+  & .lede {
+    justify-self: end;
+    width: 100%;
+  }
+}
+
+@media (width < 68rem) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+
+    & .lede {
+      justify-self: start;
+    }
+  }
+}
+
+/* What goes past the page's sides. */
+.out {
+  margin-inline: calc(-1 * var(--out));
+}
+
+/* A card of the app. */
+:where(.card) {
+  min-width: 0;
+  padding: var(--out);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: var(--shadow-sheet);
+}
+
+.card > h3 + p {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* One choice of a few. The mark slides to the one that is on. */
+:where(.choice) {
+  position: relative;
+  isolation: isolate;
+  anchor-scope: all;
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+:where(.choice) button {
+  min-height: 40px;
+  padding: 0 17px;
+  border-radius: 99px;
+  color: var(--color-text-muted);
+  font: 500 14px/1 var(--ui);
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+:where(.choice) button:hover,
+:where(.choice) button[aria-pressed='true'] {
+  color: var(--color-text);
+}
+
+:where(.choice) button[aria-pressed='true'],
+.choice::before {
+  background: light-dark(#ffffff, #45473f);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 2px 6px -1px light-dark(rgb(24 25 22 / 0.16), rgb(0 0 0 / 0.4));
+}
+
+@supports (anchor-scope: all) {
+  .choice button[aria-pressed='true'] {
+    background: none;
+    box-shadow: none;
+    anchor-name: --on;
+  }
+
+  .choice::before {
+    position: absolute;
+    z-index: -1;
+    position-anchor: --on;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: 99px;
+    /* It fills up while its turn passes, where the choices change by themselves. A press starts it again: it runs
+       back while the mark slides. The soft end is past the edge when it is full. */
+    background-image: linear-gradient(
+      90deg,
+      light-dark(rgb(239 251 82 / 0.55), rgb(237 250 101 / 0.2)) calc(100% - 28px),
+      transparent
+    );
+    background-size: calc(var(--passed, 0%) * 1.2) 100%;
+    background-repeat: no-repeat;
+    transition:
+      inset 480ms cubic-bezier(0.32, 0.72, 0, 1),
+      background-size 480ms cubic-bezier(0.32, 0.72, 0, 1);
+    content: '';
+  }
+}
+
+:where(.choice) :focus-visible {
+  outline-offset: -3px;
+}
+
+/* ---- source text ---- */
+
+[data-code='text'] {
+  color: var(--code-text);
+}
+
+[data-code='word'] {
+  color: var(--code-word);
+}
+
+[data-code='number'] {
+  color: var(--code-number);
+}
+
+[data-code='note'] {
+  color: var(--color-text-subtle);
+}
+
+/* Lies over a chart, and reads it at the pointer (components/Scrub.tsx). */
+.scrub {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+:where(:has(> .scrub)) {
+  position: relative;
+}
+
+:has(> .scrub:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+/* ---- charts, as the app draws them (ui/src/index.css) ---- */
+
+/* Where things take turns, each of them has its room, so that nothing under them moves. */
+.room {
+  display: grid;
+}
+
+.room > * {
+  grid-area: 1 / 1;
+}
+
+.room > [aria-hidden='true'] {
+  visibility: hidden;
+}
+
+.figure {
+  font: 400 56px/1 var(--ui);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.figure small {
+  color: var(--color-text-muted);
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: normal;
+}
+
+@media (width < 68rem) {
+  .figure {
+    font-size: 46px;
+  }
+
+  .figure small {
+    display: inline-block;
+    max-width: 11rem;
+    line-height: 1.3;
+  }
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--color-text-muted);
+  font: 400 14px/1.4 var(--ui);
+  font-variant-numeric: tabular-nums;
+}
+
+.key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+.key b {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+[data-mark] {
+  background: var(--color-border);
+}
+
+[data-mark='fail'] {
+  background: var(--chart-fail);
+}
+
+[data-mark='tool'] {
+  background: var(--chart-tool);
+}
+
+[data-mark='wait'] {
+  background: var(--chart-wait);
+}
+
+[data-mark='ai'] {
+  background: var(--chart-ai);
+  box-shadow: inset 0 0 0 1px var(--chart-ai-line);
+}
+
+/* ---- buttons ---- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-step-line);
+  color: var(--color-text);
+  font: 500 16px/1 var(--display);
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 120ms ease,
+    transform 260ms var(--ease);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button[data-kind='main'] {
+  background: var(--color-text);
+  box-shadow: none;
+  color: var(--color-bg);
+}
+
+.button[data-kind='main']:hover {
+  background: color-mix(in srgb, var(--color-text) 86%, var(--color-canvas));
+}
+
+.button[data-kind='quiet'] {
+  padding-inline: 16px;
+  background: none;
+  box-shadow: none;
+}
+
+.button[data-kind='quiet']:hover {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+}
+
+.button[data-kind='run'] {
+  background: var(--color-accent);
+  box-shadow: none;
+  color: var(--color-accent-contrast);
+}
+
+.button[data-kind='run']:hover {
+  background: color-mix(in srgb, var(--color-accent) 86%, #ffffff);
+}
+
+.button:not([data-kind]):hover {
+  background: color-mix(in srgb, var(--color-surface) 88%, var(--color-text));
+}
+
+.button svg {
+  width: 18px;
+}
+
+/* Things change place at once for someone who asked for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-delay: 0s !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---- the icon of a step, as the app draws it ---- */
+
+.step-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--tool-other);
+  color: #ffffff;
+}
+
+.step-icon svg {
+  width: 20px;
+}
+
+.step-icon[data-icon='files'] {
+  background: var(--tool-files);
+}
+
+.step-icon[data-icon='http'] {
+  background: var(--tool-http);
+}
+
+.step-icon[data-icon='ai'] {
+  border-radius: 50%;
+  background: var(--color-ai);
+  color: var(--color-ai-contrast);
+}
+
+/* ---- the theme changes from one side of the window to the other ---- */
+
+@keyframes across {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+[data-switching]::view-transition-old(root) {
+  animation: none;
+}
+
+[data-switching]::view-transition-new(root) {
+  animation: across 620ms cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.skip {
+  position: fixed;
+  z-index: 40;
+  top: -60px;
+  left: 50%;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  translate: -50% 0;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* The top of the page settles once, as it opens. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    translate: 0 28px;
+  }
+}

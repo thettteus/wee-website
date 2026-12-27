@@ -1,0 +1,7 @@
+17fa3d8 feat(checkout): pay with Apple Pay
+a83b20c fix(mail): send the receipt once
+4be91f7 docs: explain how to run the shop locally
+dd20c63 fix(stock): count a returned item
+90c5e1b feat(account): change the delivery address after an order
+2f6ab08 chore(deps): update vite to 8.1
+7710d9e feat(search): remember the last five searches

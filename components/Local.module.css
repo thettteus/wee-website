@@ -1,0 +1,163 @@
+.metrics {
+  --name: 9.4rem;
+  --value: 4rem;
+
+  display: grid;
+  grid-template-columns: minmax(0, 0.5fr) minmax(0, 1.5fr);
+  gap: 28px 56px;
+  font: 400 14px/1.4 var(--ui);
+
+  & dl {
+    display: grid;
+    gap: 36px;
+    align-content: center;
+  }
+
+  & dt {
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  & dd + dd {
+    margin-top: 8px;
+    color: var(--color-text-muted);
+  }
+
+  & > :global(.key) {
+    grid-column: 2;
+    margin-top: -20px;
+    padding-left: var(--name);
+  }
+}
+
+.top {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: -8px -12px 0;
+
+  & p {
+    padding: 0 12px;
+    color: var(--color-text-muted);
+  }
+}
+
+.chart {
+  position: relative;
+  /* As tall as the longest run, so the page under it stays where it is. */
+  min-height: 292px;
+
+  & li {
+    display: flex;
+    align-items: center;
+    height: 42px;
+    transition: color 140ms ease;
+  }
+
+  & li > div {
+    position: relative;
+    flex: 1;
+    height: 22px;
+  }
+
+  & li i {
+    position: absolute;
+    height: 100%;
+    min-width: 5px;
+    border-radius: 6px;
+    transition:
+      left 520ms var(--ease),
+      width 520ms var(--ease);
+  }
+
+  & li > span {
+    width: var(--name);
+  }
+
+  & li b {
+    width: var(--value);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  /* While the chart is read, what is not at work steps back. */
+  &[data-read='true'] li[data-works='false'] {
+    color: var(--color-text-subtle);
+
+    & i {
+      opacity: 0.45;
+    }
+
+    & b {
+      font-weight: 400;
+    }
+  }
+}
+
+/* The seconds of the run, under the bars and over their whole height. */
+.time {
+  position: absolute;
+  inset: 0 var(--value) 0 var(--name);
+
+  & > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    align-items: end;
+    padding-left: 7px;
+    border-left: 1px solid var(--line);
+    color: var(--color-text-subtle);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  & > b {
+    position: absolute;
+    z-index: 2;
+    top: -10px;
+    bottom: 0;
+    border-left: 1.5px solid var(--color-text);
+    padding-left: 7px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}
+
+@media (width < 68rem) {
+  .metrics {
+    --name: 7.2rem;
+    --value: 3.4rem;
+
+    grid-template-columns: minmax(0, 1fr);
+
+    & dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & > :global(.key) {
+      grid-column: 1;
+      padding-left: 0;
+    }
+  }
+
+  .chart {
+    font-size: 13px;
+  }
+
+  .time > span {
+    padding-left: 4px;
+    font-size: 12px;
+  }
+}

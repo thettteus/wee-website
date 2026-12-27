@@ -1,0 +1,6 @@
+c1d0e55 fix(checkout): accept a postcode with a space
+83aa7f2 fix(cart): charge for every piece of a line
+f09b61d fix(cart): take 10% off from 5 items
+5e2c4a9 test(cart): cover the discount
+b60d718 refactor(mail): move the templates
+19f3ce0 feat(orders): follow a parcel on a map

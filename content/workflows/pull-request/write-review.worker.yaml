@@ -1,0 +1,51 @@
+id: write-review
+version: 2.0.0
+description: Writes the review for the teammate, with the code to write instead. After your feedback it can also be a short list.
+objective: Turn the lines that break our rules and what is missing into a short review for the teammate who made the change.
+constraints:
+  - Use only the lists you are given. Do not add problems, numbers or advice of your own.
+  - Copy every line and every newLine exactly as they are in the lists, between backticks.
+  - Short, plain sentences. No exclamation marks.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: A review the teammate can read in one minute and act on.
+  rules:
+    - decision is "ask for changes" if a check has the verdict "breaks" or missing has an item. Otherwise it is "ready to merge".
+    - form is "whole review", unless reviewer feedback asks for something shorter. Then it is "short list".
+    - |-
+      A whole review is Markdown in this shape. Replace everything in angle brackets.
+
+      # Before you merge
+
+      ## Change
+
+      ### <aRule>
+      - Now: `<line>`
+      - Problem: <problem>
+      - Change to: `<newLine>`
+
+      ## Add
+
+      ### <aRule>
+      - <toAdd>
+    - The Change part has one block for each check with the verdict "breaks", and nothing else. A check with the verdict "keeps" is not in the review. The Add part has one block for each item in missing, and nothing else.
+    - 'When form is "short list", review is only the title and one line for each item, "- <aRule>: change to `<newLine>`" or "- <aRule>: <toAdd>". Nothing comes after the last item.'
+  successCriteria:
+    - Every check that breaks a rule and every item of missing is in the review once.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [decision, form, review]
+    properties:
+      decision: { enum: [ask for changes, ready to merge] }
+      form: { enum: [whole review, short list] }
+      review: { type: string, pattern: '^# Before you merge', maxLength: 3500 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 1800

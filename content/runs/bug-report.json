@@ -1,0 +1,106 @@
+{
+ "id": "bug-report",
+ "recorded": {
+  "run": "bug-report-20261224T154747-a3a6fa",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-24"
+ },
+ "inputs": [
+  {
+   "name": "message.txt",
+   "text": "Hi,\n\nI tried to pay for order 5182 this morning, a bit after half past nine. I added the coupon SPRING10, pressed Pay, and the page said \"Something went wrong\". I tried twice. Then I took the coupon out and it worked, but I paid the full price.\n\nCan you give me the 10% back? I was on my iPhone, in Safari.\n\nMarta\n"
+  },
+  {
+   "name": "server.log.txt",
+   "text": "2027-02-03T09:00:15Z INFO  http POST /login 200 34 ms\n2027-02-03T09:02:46Z INFO  http GET /orders 200 130 ms\n2027-02-03T09:04:09Z INFO  http GET /search 200 25 ms\n2027-02-03T09:06:01Z INFO  http GET /orders 200 148 ms\n2027-02-03T09:08:58Z INFO  http POST /login 200 212 ms\n2027-02-03T09:10:48Z INFO  http GET /search 200 64 ms\n2027-02-03T09:12:08Z ERROR mail: no answer after 5000 ms, order=5169\n2027-02-03T09:12:33Z INFO  stock item reserved, 100 left\n2027-02-03T09:14:17Z INFO  http GET /cart 200 219 ms\n2027-02-03T09:16:06Z INFO  http POST /login 200 62 ms\n2027-02-03T09:18:59Z INFO  http GET /search 200 220 ms\n2027-02-03T09:20:41Z INFO  http POST /login 200 212 ms\n2027-02-03T09:22:17Z INFO  http GET /cart 200 50 ms\n2027-02-03T09:24:19Z INFO  http POST /login 200 168 ms\n2027-02-03T09:26:51Z WARN  search: slow query, 1840 ms\n2027-02-03T09:26:55Z INFO  mail receipt sent in 226 ms\n2027-02-03T09:28:54Z INFO  http POST /login 200 30 ms\n2027-02-03T09:30:54Z INFO  stock item reserved, 94 left\n2027-02-03T09:32:42Z INFO  http GET /orders 200 137 ms\n2027-02-03T09:34:15Z INFO  http GET /cart 200 71 ms\n2027-02-03T09:36:20Z ERROR checkout: TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31), order=5182 coupon=SPRING10\n2027-02-03T09:36:30Z INFO  http POST /login 200 30 ms\n2027-02-03T09:37:02Z ERROR checkout: TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31), order=5182 coupon=SPRING10\n2027-02-03T09:38:47Z INFO  checkout: paid, order=5182\n2027-02-03T09:38:59Z INFO  stock item reserved, 223 left\n2027-02-03T09:40:19Z INFO  http GET /search 200 240 ms\n2027-02-03T09:42:18Z INFO  stock item reserved, 188 left\n2027-02-03T09:44:56Z INFO  http POST /login 200 225 ms\n2027-02-03T09:46:48Z INFO  stock item reserved, 57 left\n2027-02-03T09:48:26Z INFO  http GET /orders 200 161 ms\n2027-02-03T09:50:18Z INFO  http GET /orders 200 123 ms\n2027-02-03T09:52:10Z INFO  http GET /cart 200 86 ms\n2027-02-03T09:54:16Z INFO  http GET /search 200 28 ms\n2027-02-03T09:56:02Z INFO  http GET /orders 200 168 ms\n2027-02-03T09:58:17Z INFO  stock item reserved, 144 left\n2027-02-03T10:00:41Z INFO  http GET /orders 200 187 ms\n2027-02-03T10:02:21Z INFO  http GET /cart 200 180 ms\n2027-02-03T10:04:12Z INFO  http GET /search 200 113 ms\n2027-02-03T10:05:44Z ERROR search: index is locked, tried again after 200 ms\n2027-02-03T10:06:58Z INFO  http GET /cart 200 170 ms\n2027-02-03T10:08:40Z INFO  http GET /orders 200 78 ms\n2027-02-03T10:10:11Z INFO  http POST /login 200 119 ms\n2027-02-03T10:12:47Z INFO  stock item reserved, 90 left\n2027-02-03T10:14:40Z INFO  stock item reserved, 58 left\n2027-02-03T10:16:57Z INFO  http POST /login 200 33 ms\n2027-02-03T10:18:53Z INFO  http GET /search 200 189 ms\n2027-02-03T10:20:14Z INFO  http POST /login 200 203 ms\n2027-02-03T10:22:37Z INFO  stock item reserved, 228 left\n2027-02-03T10:24:15Z INFO  http GET /search 200 92 ms\n2027-02-03T10:26:59Z INFO  http GET /cart 200 82 ms\n"
+  }
+ ],
+ "steps": [
+  {
+   "id": "read-log",
+   "title": "Read log",
+   "kind": "files",
+   "startMs": 0,
+   "endMs": 1
+  },
+  {
+   "id": "pick-errors",
+   "title": "Pick errors",
+   "kind": "terminal",
+   "startMs": 1,
+   "endMs": 76,
+   "output": {
+    "stdout": "2027-02-03T09:12:08Z ERROR mail: no answer after 5000 ms, order=5169\n2027-02-03T09:36:20Z ERROR checkout: TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31), order=5182 coupon=SPRING10\n2027-02-03T09:37:02Z ERROR checkout: TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31), order=5182 coupon=SPRING10\n2027-02-03T10:05:44Z ERROR search: index is locked, tried again after 200 ms\n"
+   }
+  },
+  {
+   "id": "read-message",
+   "title": "Read message",
+   "kind": "files",
+   "startMs": 76,
+   "endMs": 76
+  },
+  {
+   "id": "match-the-log",
+   "title": "Match the log",
+   "kind": "ai",
+   "startMs": 76,
+   "endMs": 2028,
+   "output": {
+    "line": "TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31)",
+    "times": 2,
+    "place": "src/coupon.ts:31",
+    "code": "applyCoupon"
+   }
+  },
+  {
+   "id": "get-the-story",
+   "title": "Get the story",
+   "kind": "ai",
+   "startMs": 77,
+   "endMs": 4207,
+   "output": {
+    "steps": [
+     "I tried to pay for order 5182 this morning",
+     "I added the coupon SPRING10",
+     "I pressed Pay",
+     "The page said \"Something went wrong\"",
+     "I took the coupon out and it worked"
+    ],
+    "expected": "The payment should have been processed with the 10% discount from the coupon SPRING10",
+    "happened": "The page said \"Something went wrong\" when trying to process the payment with the coupon SPRING10",
+    "worksWhen": "not said",
+    "device": "iPhone, Safari"
+   }
+  },
+  {
+   "id": "write-issue",
+   "title": "Write issue",
+   "kind": "ai",
+   "startMs": 4207,
+   "endMs": 14029,
+   "output": {
+    "form": "whole issue",
+    "issue": "# The payment failed when applying coupon SPRING10\n## Steps\n1. I tried to pay for order 5182 this morning\n2. I added the coupon SPRING10\n3. I pressed Pay\n4. The page said \"Something went wrong\"\n5. I took the coupon out and it worked\n## Expected\nThe payment should have been processed with the 10% discount from the coupon SPRING10\n## Happened\nThe page said \"Something went wrong\" when trying to process the payment with the coupon SPRING10\n## In the log, 2 times\n`TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31)`\nStarts in `applyCoupon`, src/coupon.ts:31. Seen on iPhone, Safari."
+   }
+  },
+  {
+   "id": "save-issue",
+   "title": "Save issue",
+   "kind": "files",
+   "startMs": 14031,
+   "endMs": null
+  }
+ ],
+ "approval": {
+  "what": "issue.md",
+  "payload": "# The payment failed when applying coupon SPRING10\n## Steps\n1. I tried to pay for order 5182 this morning\n2. I added the coupon SPRING10\n3. I pressed Pay\n4. The page said \"Something went wrong\"\n5. I took the coupon out and it worked\n## Expected\nThe payment should have been processed with the 10% discount from the coupon SPRING10\n## Happened\nThe page said \"Something went wrong\" when trying to process the payment with the coupon SPRING10\n## In the log, 2 times\n`TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31)`\nStarts in `applyCoupon`, src/coupon.ts:31. Seen on iPhone, Safari."
+ },
+ "revisions": [
+  {
+   "feedback": "Half as long, please.",
+   "newPayload": "# The payment failed when applying the coupon\n## Steps\n1. I tried to pay for order 5182 this morning\n2. I added the coupon SPRING10\n3. I pressed Pay\n4. The page said \"Something went wrong\"\n5. I took the coupon out and it worked\n## In the log, 2 times\n`TypeError: cannot read 'percent' of undefined at applyCoupon (src/coupon.ts:31)`\nStarts in `applyCoupon`, src/coupon.ts:31. Seen on iPhone, Safari.",
+   "ms": 3723
+  }
+ ]
+}

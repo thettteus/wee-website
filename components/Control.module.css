@@ -1,0 +1,226 @@
+/* What you decide on one side. On the other, always in the same place, the proof of the one that is on: your lines,
+   the step that went past them, and the answer. */
+.control {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 8px;
+  padding: var(--nest);
+
+  & > :global(.room) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.decide {
+  display: grid;
+  grid-auto-rows: 1fr;
+  padding: 0;
+  background: none;
+  overflow: visible;
+
+  & li > button {
+    width: 100%;
+    height: 100%;
+    padding: 0 var(--in);
+    border-radius: 17px;
+    color: var(--color-text-subtle);
+    font: 500 28px/1.2 var(--display);
+    letter-spacing: -0.02em;
+    text-align: left;
+    white-space: normal;
+    transition: color 480ms ease;
+  }
+
+  & li > button:is(:hover, [aria-pressed='true']) {
+    color: var(--color-text);
+  }
+
+  /* The mark is of the same stuff as the proof beside it. */
+  &:global(.choice)::before,
+  & li > button[aria-pressed='true'] {
+    border-radius: 17px;
+    background-color: var(--page);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+}
+
+@supports (anchor-scope: all) {
+  .decide li > button[aria-pressed='true'] {
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* The numbers and the icon stand in the gutter, and all words begin on one line. */
+.proof {
+  --gutter: 94px;
+  --row: 32px;
+  --air: 20px;
+
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+
+  & pre {
+    display: grid;
+    align-content: end;
+    padding: var(--air) 0;
+    /* The rule is the last of the lines, so its mark never moves. */
+    background: linear-gradient(color-mix(in srgb, var(--color-text) 7%, transparent) 0 0) no-repeat 0
+      calc(100% - var(--air)) / 100% var(--row);
+    font-size: 16px;
+    line-height: var(--row);
+  }
+
+  & pre > * {
+    padding-left: var(--gutter);
+    overflow: hidden;
+    white-space: pre;
+    text-overflow: ellipsis;
+  }
+
+  & pre > *::before {
+    width: calc(var(--gutter) - 24px);
+  }
+
+  & pre > :last-child::before {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  & > div {
+    position: relative;
+    padding: 26px var(--in) 28px var(--gutter);
+    border-top: 1px solid var(--line);
+    color: var(--color-text-muted);
+    font: 400 15px/1.4 var(--ui);
+  }
+
+  & :global(.step-icon) {
+    position: absolute;
+    top: 30px;
+    left: var(--in);
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+  }
+
+  & :global(.step-icon[data-icon='ai']) {
+    border-radius: 50%;
+  }
+
+  & :global(.step-icon) svg {
+    width: 26px;
+  }
+
+  & p > code {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  & p:first-of-type > code {
+    color: var(--color-text);
+    font-size: clamp(19px, 5.4vw, 34px);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+  }
+
+  & p:last-of-type {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    margin-top: 20px;
+  }
+
+  & p:last-of-type > code {
+    font-size: 13.5px;
+  }
+
+  & b {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 3px 12px 3px 8px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  & b svg {
+    width: 16px;
+  }
+}
+
+/* It changes in the order that it is read: the lines, the step, and then the answer. */
+.proof pre > *,
+.proof p {
+  transition:
+    opacity 380ms ease var(--after, 120ms),
+    translate 620ms var(--ease) var(--after, 120ms);
+}
+
+.proof p {
+  --after: 220ms;
+}
+
+.proof p:last-of-type {
+  --after: 560ms;
+}
+
+.proof :global(.step-icon) {
+  transition:
+    opacity 380ms ease,
+    visibility 380ms;
+}
+
+.proof[aria-hidden='true'] :is(pre > *, p, :global(.step-icon)) {
+  opacity: 0;
+}
+
+.proof[aria-hidden='true'] :is(pre > *, p) {
+  translate: 0 8px;
+  transition:
+    opacity 140ms ease,
+    visibility 140ms,
+    translate 0s 140ms;
+}
+
+@media (width < 68rem) {
+  .control {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .decide li > button {
+    min-height: 48px;
+    font-size: 21px;
+  }
+
+  .proof {
+    --gutter: 60px;
+    --row: 26px;
+    --air: 14px;
+
+    & pre {
+      font-size: 13px;
+    }
+
+    & pre > *::before {
+      width: calc(var(--gutter) - 14px);
+    }
+
+    & > div {
+      padding-block: 18px 20px;
+    }
+
+    & :global(.step-icon) {
+      top: 21px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+
+    & :global(.step-icon) svg {
+      width: 20px;
+    }
+  }
+}

@@ -1,0 +1,41 @@
+id: say-it-plainly
+version: 1.0.0
+description: Turns each commit into one sentence that a customer understands.
+objective: Rewrite each commit as one plain sentence for the people who use the shop and its admin page.
+constraints:
+  - Use only the commits you are given. Do not add reasons, numbers or promises.
+  - They do not know the code. Use no names of parts of the program.
+tools: []
+contextPolicy:
+  mode: parent-only
+contract:
+  goal: One sentence for each commit.
+  rules:
+    - version is the number of the version in the first line, such as "2.4".
+    - new has only the commits under New, one entry each. fixed has only the commits under Fixed, one entry each. A commit is never in both. The word in brackets is the part of the shop. It is there to help you, and is not in the sentences.
+    - Each entry under new starts with "You can now". It says what the customer can do.
+    - Each entry under fixed says how it works now, in the present, as a whole sentence, such as "The receipt arrives once." It does not start with "Fixed" and does not say what was wrong.
+    - Each entry is one sentence of at most 14 words that ends with a period.
+  successCriteria:
+    - The number of entries is the number of commits.
+  maxRetries: 2
+  outputSchema:
+    type: object
+    additionalProperties: false
+    required: [version, new, fixed]
+    properties:
+      version: { type: string, pattern: '^[0-9.]+$' }
+      new:
+        type: array
+        maxItems: 12
+        items: { type: string, pattern: '^You can now .*\.$', maxLength: 120 }
+      fixed:
+        type: array
+        maxItems: 12
+        items: { type: string, pattern: '\.$', maxLength: 120 }
+model:
+  provider: local-mlx
+  model: mlx-community/Qwen3-4B-4bit
+  params:
+    temperature: 0
+    max_tokens: 600
