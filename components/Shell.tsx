@@ -65,6 +65,7 @@ export function Shell() {
       <div className={s.side}>
         <button type="button" className={s.theme} aria-label="Switch theme" onClick={switchTheme}>
           <Icon name="moon" />
+          <Icon name="sun" />
         </button>
         <a className={s.code} href={docs}>
           Docs

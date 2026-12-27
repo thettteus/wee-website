@@ -69,6 +69,22 @@
   }
 }
 
+/* The moon goes down as the page gets dark, and the sun comes up. */
+.theme {
+  overflow: clip;
+
+  & svg {
+    grid-area: 1 / 1;
+    opacity: calc(100% - var(--dark));
+    translate: 0 calc(var(--dark) * 1.6);
+  }
+
+  & svg + svg {
+    opacity: var(--dark);
+    translate: 0 calc((100% - var(--dark)) * 1.6);
+  }
+}
+
 .code,
 .get {
   display: flex;
