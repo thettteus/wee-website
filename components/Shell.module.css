@@ -102,8 +102,7 @@
   }
 }
 
-.code,
-.get {
+.code {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -117,18 +116,13 @@
   padding: 13px 12px;
 }
 
-.get {
+/* The first screen's button, as low as the bar needs it. */
+.side .get {
+  gap: 8px;
+  min-height: 40px;
   margin-left: 6px;
-  padding: 11px 16px 11px 13px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-  font: 500 15px/1 var(--display);
-  white-space: nowrap;
-  transition: background 140ms ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--color-text) 14%, transparent);
-  }
+  padding: 0 17px 0 14px;
+  font-size: 15px;
 }
 
 .more,

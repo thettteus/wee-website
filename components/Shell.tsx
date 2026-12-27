@@ -74,7 +74,7 @@ export function Shell() {
           <Icon name="github" />
           GitHub
         </a>
-        <a className={s.get} href={part('get')}>
+        <a className={`button ${s.get}`} data-kind="main" href={part('get')}>
           <Icon name="download" />
           Get wee
         </a>
