@@ -4,13 +4,23 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import type { Flow } from '@/content/picture'
 import { belt, go, ground, HALF, lasts, NEAR, PITCH, type Place, ROLL, type Run, short, since, type Step, WALK } from '@/lib/globe'
 import { signs } from '@/lib/signs'
+import { between, dusk, inked, onDusk, type Pair } from '@/lib/theme'
 import { AI, Icon, paths } from './Icon'
 import s from './Scene.module.css'
 
-const LIME = '#edfa65'
+/** Each color has two: for the light theme, and for the dark one. */
+const LIME: Pair = ['#effb52', '#edfa65']
+/** What goes along the light of a run. On paper lime needs an edge, as in the app's charts. */
+const EDGE: Pair = ['#769300', '#edfa65']
+const WIRES: Pair = ['#a4a698', '#8d8f82']
+const PAPER: Pair = ['#ffffff', '#2b2c27']
+const RIM: Pair = ['#b4b6a9', '#6f7166']
+const IDLE: Pair = ['#52544c', '#d5d6cb']
 /** The app's colors for each kind of step: they come on with the light. */
-const TILE = { files: '#0f8d7f', terminal: '#f0f0ea', ai: LIME }
-const INK = { files: '#ffffff', terminal: '#191b10', ai: '#191b10' }
+const TILE: Record<string, Pair> = { files: ['#0b8577', '#0f8d7f'], terminal: ['#2b2c28', '#f0f0ea'], ai: ['#22231f', '#edfa65'] }
+const INK: Record<string, Pair> = { files: ['#ffffff', '#ffffff'], terminal: ['#ffffff', '#191b10'], ai: ['#effb52', '#191b10'] }
+/** A name, and what holds it off the text behind it. */
+const NAMES = [['#181916', '#f3f3ee'], ['#f1f1ea', '#181916']]
 /** The light comes from the right, from above, and a little from the front. */
 const SUN = [0.52, -0.6, 0.6]
 /** How far the ground, a wire and a step are from the middle. */
@@ -68,6 +78,8 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
   let size = { w: 0, h: 0, dpr: 1 }
   let write: ReturnType<typeof signs>
   let names: { [name: string]: HTMLCanvasElement } = {}
+  /** How dark the page is. */
+  let dark = 0
   let playing = false
   let shown = true
   let frame = 0
@@ -136,6 +148,7 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
   }
 
   function draw() {
+    dark = dusk()
     const { x, y, r } = ball
     const unit = Math.min(1.3, Math.max(0.72, r / 293))
     /** The size of an open button. */
@@ -169,11 +182,12 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
         pen.stroke()
         return head
       }
-      trace(1, '#8d8f82', 1.75, 0.8)
+      trace(1, between(WIRES, dark), 1.75, 0.8)
       const gone = Math.min(1, ways[flow] - stop)
       if (spare || gone <= 0) continue
-      trace(gone, LIME, 9, 0.1 * lights[flow])
-      const head = trace(gone, LIME, 2.75, lights[flow])
+      // In the dark it shines around itself, and on paper it has an edge.
+      trace(gone, between(EDGE, dark), 4.5 + 4.5 * dark, (1 - 0.9 * dark) * lights[flow])
+      const head = trace(gone, between(LIME, dark), 2.75, lights[flow])
       if (gone === 1) continue
       const light = pen.createRadialGradient(head.x, head.y, 0, head.x, head.y, 15 * unit)
       light.addColorStop(0, 'rgb(252 255 214)')
@@ -216,6 +230,7 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
       size: [size.w, size.h],
       ball: [x, y],
       radius: r,
+      dark: inked(dark),
       hand: [...glow.at, ...glow.late],
       spread: [glow.far, glow.strong, glow.loose],
       sun: SUN,
@@ -245,7 +260,7 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
       pen.beginPath()
       pen.roundRect(-half - more, -half - more, 2 * (half + more), 2 * (half + more), (kind === 'ai' ? half : half * 0.52) + more)
     }
-    pen.strokeStyle = LIME
+    pen.strokeStyle = between(EDGE, dark)
     if (busy && !open && phase !== 'rest') {
       const beat = (Math.max(0, ago) % 1.4) / 1.4
       pen.globalAlpha = alpha * busy * 0.6 * smooth(0, 0.3, beat) * (1 - smooth(0.3, 1, beat))
@@ -259,9 +274,9 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
     pen.stroke()
     pen.globalAlpha = alpha
     box(0)
-    pen.fillStyle = '#2b2c27'
+    pen.fillStyle = between(PAPER, dark)
     pen.fill()
-    pen.strokeStyle = '#6f7166'
+    pen.strokeStyle = between(RIM, dark)
     pen.lineWidth = 0.8
     pen.stroke()
 
@@ -269,7 +284,7 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
     pen.scale(half / 9.5, half / 9.5)
     pen.translate(-8, -8)
     pen.globalAlpha = alpha
-    for (const [ink, fill] of [['#d5d6cb', ''], [INK[kind], TILE[kind]]]) {
+    for (const [ink, fill] of [[between(IDLE, dark), ''], [between(INK[kind], dark), between(TILE[kind], dark)]]) {
       if (fill) {
         // Its color spreads in it from the middle, and leaves it from there.
         pen.beginPath()
@@ -293,16 +308,20 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
     // On a small globe only the step at work has its name.
     for (const [weight, part] of [[500, ball.r < 230 ? 0 : (1 - busy) * (0.5 + 0.22 * on * light)], [600, busy]]) {
       if (!part) continue
-      const picture = (names[weight + name] ??= written(name, weight))
-      const [w, h] = [picture.width / 3, picture.height / 3]
-      pen.globalAlpha = alpha ** 3 * part
-      pen.drawImage(picture, lean * ball.r - w / 2, (side || 1) * (half + Math.max(13, ball.r * 0.046)) - h / 2, w, h)
+      // While the theme changes, one of the two goes and the other comes.
+      for (const [theme, there] of [1 - inked(dark), inked(dark)].entries()) {
+        if (!there) continue
+        const picture = (names[`${theme}${weight}${name}`] ??= written(name, weight, NAMES[theme]))
+        const [w, h] = [picture.width / 3, picture.height / 3]
+        pen.globalAlpha = alpha ** 3 * part * there
+        pen.drawImage(picture, lean * ball.r - w / 2, (side || 1) * (half + Math.max(13, ball.r * 0.046)) - h / 2, w, h)
+      }
     }
   }
 
   /** A name as a picture, three times as large. Text at a new angle in each frame
    *  is slow: with it, a weak computer shows half of the frames. */
-  function written(name: string, weight: number) {
+  function written(name: string, weight: number, [fillStyle, strokeStyle]: string[]) {
     const picture = document.createElement('canvas')
     const ink = picture.getContext('2d')!
     const tall = Math.max(8.4, ball.r * 0.0295)
@@ -311,7 +330,7 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
     picture.height = 3 * (tall * 2)
     // Scaled, because the system's font sets large text tighter.
     ink.scale(3, 3)
-    Object.assign(ink, { font, textAlign: 'center', textBaseline: 'middle', lineJoin: 'round', lineWidth: 3.2, strokeStyle: '#181916', fillStyle: '#f1f1ea' })
+    Object.assign(ink, { font, textAlign: 'center', textBaseline: 'middle', lineJoin: 'round', lineWidth: 3.2, strokeStyle, fillStyle })
     ink.strokeText(name, picture.width / 6, tall)
     ink.fillText(name, picture.width / 6, tall)
     return picture
@@ -391,6 +410,7 @@ function globe(stage: HTMLElement, room: HTMLElement, commits: string, flows: Fl
   })
   on(paper, 'webglcontextlost', (event) => event.preventDefault())
   on(paper, 'webglcontextrestored', build)
+  onDusk(() => playing || draw(), off.signal)
 
   const sizes = new ResizeObserver(() => {
     build()

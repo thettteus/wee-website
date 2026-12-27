@@ -22,7 +22,7 @@
   }
 
   &[data-state='In progress'] rect + rect {
-    stroke: light-dark(var(--color-text), var(--color-accent));
+    stroke: color-mix(in srgb, var(--color-text), var(--color-accent) var(--dark));
     stroke-width: 2.6;
     stroke-dasharray: 30 70;
   }

@@ -17,29 +17,25 @@ const docs = `${REPOSITORY}/blob/main/docs/overview.md`
 /** A part of the page, also from the page for a wrong address. On the page itself it only scrolls. */
 const part = (id: string) => `/#${id}`
 
+let switched: ReturnType<typeof setTimeout>
+
 function switchTheme() {
   const { dataset } = document.documentElement
   const now =
     dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-  const next = now === 'dark' ? 'light' : 'dark'
-  const change = () => {
-    dataset.theme = next
-    try {
-      localStorage.theme = next
-    } catch {
-      // Private windows may refuse. The theme still changes for this visit.
-    }
+  dataset.theme = now === 'dark' ? 'light' : 'dark'
+  dataset.switching = ''
+  clearTimeout(switched)
+  switched = setTimeout(() => delete dataset.switching, 600)
+  try {
+    localStorage.theme = dataset.theme
+  } catch {
+    // Private windows may refuse. The theme still changes for this visit.
   }
-  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    dataset.switching = ''
-    document.startViewTransition(change).finished.finally(() => delete dataset.switching)
-  } else change()
 }
 
 export function Shell() {
   const [here, setHere] = useState('')
-  // The bar is dark while what lies under it is. The page starts on a dark part.
-  const [night, setNight] = useState(true)
 
   useEffect(() => {
     const watch = new IntersectionObserver(
@@ -50,19 +46,7 @@ export function Shell() {
     )
     // None of them is on the page for a wrong address.
     document.querySelectorAll(places.map(([id]) => `#${id}`).join()).forEach((el) => watch.observe(el))
-    const under = new Set<Element>()
-    const above = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries) under[isIntersecting ? 'add' : 'delete'](target)
-        setNight(under.size > 0)
-      },
-      { rootMargin: '-4% 0px -95% 0px' },
-    )
-    document.querySelectorAll('[data-night]').forEach((el) => above.observe(el))
-    return () => {
-      watch.disconnect()
-      above.disconnect()
-    }
+    return () => watch.disconnect()
   }, [])
 
   const links = places.map(([id, name]) => (
@@ -72,7 +56,7 @@ export function Shell() {
   ))
 
   return (
-    <header className={night ? `night ${s.bar}` : s.bar}>
+    <header className={s.bar}>
       <a className={s.name} href={part('top')} aria-label="wee, back to the top">
         <Logo />
         wee

@@ -35,6 +35,7 @@ SITE_URL=https://example.com npm run build
 | `public/matt.webp` | The portrait on the card beside the questions |
 | `lib/repository.ts` | The address of wee on GitHub. It must not be in a client component: a section made on the server gets no text from one |
 | `content/picture.ts` | What the globe beside the headline is made of: the commits, and the steps and links of the four workflows |
+| `lib/theme.ts` | How dark the page is now, for what is drawn on a canvas |
 | `lib/globe.ts`, `lib/signs.ts` | That globe: its places and its four runs as numbers, and its text, which WebGL draws |
 | `content/workflows/` | The workflows behind those runs, with their sample files |
 | `public/app/` | The real wee app, built to answer from recorded runs |
@@ -56,6 +57,10 @@ In "You decide how far it goes", what wee says to each attempt is its own answer
 ## How it is laid out
 
 Words stand on one line, `--side` from the edge of the window. A card goes past that line by `--out`, which is also how far it holds its own words in, so a title is never on the edge of the card under it. A box inside a card does the same with `--in`, and so does a button under a text. Give the outer box of a new section the class `out`.
+
+## The two themes
+
+The theme is one number, `--theme` in `app/globals.css`, from 0% (light) to 100% (dark). It takes half a second to change, and every color is mixed by it: write a new one as `color-mix(in srgb, <light>, <dark> var(--dark))`, and as `var(--words)` if it is the color of words. What has the class `flip` wears the other theme, as the demo and the AI steps do. The globe and the word in the footer read the number from `lib/theme.ts` in each frame.
 
 ## When something changes
 

@@ -1,6 +1,6 @@
-/* In the dark, as the page begins and ends. */
+/* As the page begins and ends. */
 .lost {
-  background: linear-gradient(#0f100e, var(--color-canvas) 70svh);
+  background: linear-gradient(var(--deep), var(--color-canvas) 70svh);
 
   & > section {
     display: grid;

@@ -8,6 +8,8 @@ export interface Moment {
   size: number[]
   ball: number[]
   radius: number
+  /** From 0 to 1: how much the words are those of the dark theme. */
+  dark: number
   /** The place under the pointer, and the one where the slowest signs still feel it. */
   hand: number[]
   /** Of the pointer: how far its light spreads, how strong it is, and how loose the text is. */
@@ -36,7 +38,7 @@ precision highp float;
 layout(location = 0) in vec4 sign; // how far around and down, which one, and how bright its line is
 layout(location = 1) in vec4 more; // its own chance, how far the next wire is, when the light is there, and what it is a part of
 uniform vec2 size, ball;
-uniform float radius, turn, start, time, signs, tall;
+uniform float radius, dark, turn, start, time, signs, tall;
 uniform vec4 hand, runs, lights, rings[8], work[8], waves[4];
 uniform vec3 sun, spread;
 out vec2 at;
@@ -118,8 +120,8 @@ void main() {
   float behind = .11 + .17 * smoothstep(-.6, 0., front) + .21 * max(wave, glow);
   float strong = mix(behind, max(tone, lime), smoothstep(-.02, .1, front));
   float cloud = (.1 + .5 * sign.w) * smoothstep(0., .18, start) * (.35 + .65 * step(0., front));
-  vec3 ink = more.w == 1. ? vec3(.56, .74, .69) : vec3(.945, .945, .91);
-  color = vec4(mix(ink, vec3(.93, .98, .396), lime), mix(cloud, strong * veil, home) * smoothstep(1.42, 1.14, length(p - ball) / radius));
+  vec3 ink = more.w == 1. ? mix(vec3(.04, .42, .36), vec3(.56, .74, .69), dark) : mix(vec3(.13, .135, .12), vec3(.945, .945, .91), dark);
+  color = vec4(mix(ink, mix(vec3(.42, .53, .0), vec3(.93, .98, .396), dark), lime), mix(cloud, strong * veil, home) * smoothstep(1.42, 1.14, length(p - ball) / radius));
 }`
 
 const INK = `#version 300 es

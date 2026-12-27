@@ -4,13 +4,12 @@
   position: relative;
   padding: 0 var(--nest) var(--nest);
   border-radius: 24px;
-  background: light-dark(#ffffff, #30312d);
+  background: color-mix(in srgb, #ffffff, #30312d var(--dark));
   box-shadow:
-    0 0 0 1px light-dark(rgb(24 25 22 / 0.12), rgb(255 255 255 / 0.16)),
-    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.08)),
-    0 40px 80px -36px light-dark(rgb(24 25 22 / 0.4), rgb(0 0 0 / 0.9));
+    0 0 0 1px color-mix(in srgb, rgb(24 25 22 / 0.12), rgb(255 255 255 / 0.16) var(--dark)),
+    inset 0 1px 0 color-mix(in srgb, transparent, rgb(255 255 255 / 0.08) var(--dark)),
+    0 40px 80px -36px color-mix(in srgb, rgb(24 25 22 / 0.4), rgb(0 0 0 / 0.9) var(--dark));
   color: var(--color-text);
-  color-scheme: var(--scheme);
   scroll-margin-top: 10px;
   /* With its bar and the page's, the whole window fits the screen. */
   --height: clamp(500px, 100svh - var(--bar) - 104px, 760px);

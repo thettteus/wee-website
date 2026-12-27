@@ -36,10 +36,10 @@ const groups: [title: string, links: [name: string, to: string][]][] = [
   ],
 ]
 
-/** The page ends as it begins: in the dark, with the word made of the work. */
+/** The page ends as it begins, with the word made of the work. */
 export function Footer() {
   return (
-    <footer className={`night ${s.footer}`} data-night>
+    <footer className={s.footer}>
       <div className={s.top}>
         <div>
           <p>Big work, wee steps.</p>

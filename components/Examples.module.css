@@ -242,11 +242,11 @@
 }
 
 .cards [data-kind='feat'] {
-  --dot: light-dark(#0a7552, #5cd6aa);
+  --dot: color-mix(in srgb, #0a7552, #5cd6aa var(--dark));
 }
 
 .cards [data-kind='fix'] {
-  --dot: light-dark(#2457d6, #9dbbff);
+  --dot: color-mix(in srgb, #2457d6, #9dbbff var(--dark));
 }
 
 /* A commit and the sentence it became. */

@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from 'next'
+import type { Metadata } from 'next'
 import { Funnel_Display, Funnel_Sans } from 'next/font/google'
 import { Shell } from '@/components/Shell'
 import './globals.css'
@@ -18,10 +18,6 @@ export const metadata: Metadata = {
     images: [{ url: '/preview.png', width: 1200, height: 630, alt: 'Big work, wee steps. Beside it, a globe of commits. A workflow goes around it and waits for approval.' }],
   },
   twitter: { card: 'summary_large_image' },
-}
-
-export const viewport: Viewport = {
-  themeColor: '#121310', // the top of the page is dark in both themes
 }
 
 // Before the first paint, so a saved theme does not flash the other one.

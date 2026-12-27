@@ -9,16 +9,13 @@
   height: calc(var(--bar) - 16px);
   padding: 0 8px 0 var(--out);
   border-radius: 18px;
-  background: color-mix(in srgb, light-dark(#fcfcfa, #20211d) 90%, transparent);
+  background: color-mix(in srgb, color-mix(in srgb, #fcfcfa, #20211d var(--dark)) 90%, transparent);
   box-shadow:
     0 0 0 1px var(--line),
     0 12px 32px -20px rgb(0 0 0 / 0.4);
   color: var(--color-text);
   font: 400 15px/1 var(--text);
   backdrop-filter: blur(20px) saturate(1.6);
-  transition:
-    background 260ms ease,
-    color 260ms ease;
 
   & a {
     text-decoration: none;

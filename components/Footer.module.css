@@ -1,8 +1,8 @@
-/* The other end of the page: the hero's dark, turned over. */
+/* The other end of the page: the hero, turned over. */
 .footer {
   padding: clamp(56px, 5vw, 84px) var(--side) clamp(28px, 2.6vw, 44px);
   border-radius: 44px 44px 0 0;
-  background: linear-gradient(var(--color-canvas), #0f100e);
+  background: linear-gradient(var(--color-canvas), var(--deep));
 }
 
 .top {

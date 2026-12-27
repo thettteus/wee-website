@@ -1,57 +1,95 @@
-/* Colors come from the app (ui/src/index.css) under the same names. Each one
-   holds its light and dark value, so a theme is only a color-scheme. */
+/* The theme is one number: how dark the page is. All colors are mixed by it, so when it moves,
+   they all move together, and what runs on the page goes on. */
+@property --theme {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+
 :root {
-  --scheme: light dark;
-  color-scheme: var(--scheme);
-  --color-bg: light-dark(#f7f7f4, #21221f);
-  --color-surface: light-dark(#ffffff, #2b2c28);
-  --color-border: light-dark(#dcdcd5, #4b4d45);
-  --color-border-strong: light-dark(#82827b, #96988b);
-  --color-text: light-dark(#181916, #f0f0ea);
-  --color-text-muted: light-dark(#52544c, #c6c8bd);
-  --color-text-subtle: light-dark(#61635b, #b1b3a5);
-  --color-accent: light-dark(#effb52, #edfa65);
+  --theme: 0%;
+  color-scheme: light dark;
+  transition: --theme 500ms ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --theme: 100%;
+  }
+}
+
+:root[data-theme='light'] {
+  --theme: 0%;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --theme: 100%;
+  color-scheme: dark;
+}
+
+/* Colors come from the app (ui/src/index.css) under the same names, each with its light and its
+   dark value. What wears the other theme has them once more, from the other end. */
+:root,
+.flip {
+  --dark: var(--theme);
+  /* Halfway, paper and words would be the same gray. So the words change fast, while the paper is in the middle. */
+  --words: clamp(0%, (var(--dark) - 36%) * 3.6, 100%);
+  --color-bg: color-mix(in srgb, #f7f7f4, #21221f var(--dark));
+  --color-surface: color-mix(in srgb, #ffffff, #2b2c28 var(--dark));
+  --color-border: color-mix(in srgb, #dcdcd5, #4b4d45 var(--dark));
+  --color-border-strong: color-mix(in srgb, #82827b, #96988b var(--dark));
+  --color-text: color-mix(in srgb, #181916, #f0f0ea var(--words));
+  --color-text-muted: color-mix(in srgb, #52544c, #c6c8bd var(--words));
+  --color-text-subtle: color-mix(in srgb, #61635b, #b1b3a5 var(--words));
+  --color-accent: color-mix(in srgb, #effb52, #edfa65 var(--dark));
   --color-accent-contrast: #191b10;
-  --color-focus: light-dark(#575c07, #edfa65);
-  --color-canvas: light-dark(#e9eae2, #1a1b18);
-  --color-step: light-dark(#ffffff, #34362f);
-  --color-step-ai: light-dark(#f1f2e8, #1d1e1a);
-  --color-step-line: light-dark(rgb(24 25 22 / 0.1), rgb(255 255 255 / 0.13));
-  --color-ai: light-dark(#22231f, #edfa65);
-  --color-ai-contrast: light-dark(#effb52, #191b10);
-  --tool-files: light-dark(#0b8577, #0f8d7f);
-  --tool-http: light-dark(#2467e8, #2f6fee);
-  --tool-other: light-dark(#2b2c28, #11120f);
-  --chart-ok: light-dark(#12a06a, #26a871);
-  --chart-fail: light-dark(#d42a3c, #d83545);
-  --chart-ai: light-dark(#e4f34b, #edfa65);
-  --chart-ai-line: light-dark(#87941b, transparent);
-  --chart-tool: light-dark(#2f7bf6, #4b8dff);
-  --chart-wait: light-dark(#e07800, #d68b1f);
+  --color-focus: color-mix(in srgb, #575c07, #edfa65 var(--words));
+  --color-canvas: color-mix(in srgb, #e9eae2, #1a1b18 var(--dark));
+  --color-step: color-mix(in srgb, #ffffff, #34362f var(--dark));
+  --color-step-ai: color-mix(in srgb, #f1f2e8, #1d1e1a var(--dark));
+  --color-step-line: color-mix(in srgb, rgb(24 25 22 / 0.1), rgb(255 255 255 / 0.13) var(--dark));
+  --color-ai: color-mix(in srgb, #22231f, #edfa65 var(--dark));
+  --color-ai-contrast: color-mix(in srgb, #effb52, #191b10 var(--dark));
+  --tool-files: color-mix(in srgb, #0b8577, #0f8d7f var(--dark));
+  --tool-http: color-mix(in srgb, #2467e8, #2f6fee var(--dark));
+  --tool-other: color-mix(in srgb, #2b2c28, #11120f var(--dark));
+  --chart-ok: color-mix(in srgb, #12a06a, #26a871 var(--dark));
+  --chart-fail: color-mix(in srgb, #d42a3c, #d83545 var(--dark));
+  --chart-ai: color-mix(in srgb, #e4f34b, #edfa65 var(--dark));
+  --chart-ai-line: color-mix(in srgb, #87941b, transparent var(--dark));
+  --chart-tool: color-mix(in srgb, #2f7bf6, #4b8dff var(--dark));
+  --chart-wait: color-mix(in srgb, #e07800, #d68b1f var(--dark));
 
   /* A hairline, a contact shadow and, in the dark, light on the upper edge. */
-  --line: light-dark(rgb(24 25 22 / 0.1), rgb(255 255 255 / 0.1));
+  --line: color-mix(in srgb, rgb(24 25 22 / 0.1), rgb(255 255 255 / 0.1) var(--dark));
   --shadow-sheet:
     0 0 0 1px var(--line),
-    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.05)),
-    0 1px 2px light-dark(rgb(24 25 22 / 0.05), rgb(0 0 0 / 0.3)),
-    0 24px 48px -32px light-dark(rgb(24 25 22 / 0.28), rgb(0 0 0 / 0.7));
+    inset 0 1px 0 color-mix(in srgb, transparent, rgb(255 255 255 / 0.05) var(--dark)),
+    0 1px 2px color-mix(in srgb, rgb(24 25 22 / 0.05), rgb(0 0 0 / 0.3) var(--dark)),
+    0 24px 48px -32px color-mix(in srgb, rgb(24 25 22 / 0.28), rgb(0 0 0 / 0.7) var(--dark));
 
   /* Source text, in the app's own colors for done, link and wait. */
-  --code-text: light-dark(#0a7552, #86dcb9);
-  --code-word: light-dark(#2457d6, #a9c3ff);
-  --code-number: light-dark(#955200, #f2ba68);
+  --code-text: color-mix(in srgb, #0a7552, #86dcb9 var(--words));
+  --code-word: color-mix(in srgb, #2457d6, #a9c3ff var(--words));
+  --code-number: color-mix(in srgb, #955200, #f2ba68 var(--words));
 
+  /* The page is the app's own background, and what stands on it is a card of the app. */
+  --page: color-mix(in srgb, #f7f7f4, #111110 var(--dark));
+  --panel: color-mix(in srgb, #eeeee9, #262724 var(--dark));
+  --card: color-mix(in srgb, #ffffff, #1b1c19 var(--dark));
+  /* Where the page begins and ends. */
+  --deep: color-mix(in srgb, #fcfcfa, #0f100e var(--dark));
+  /* Lime as a text. On paper it has to be deeper to be read. */
+  --lime: color-mix(in srgb, #769300, #edfa65 var(--words));
+}
+
+:root {
   --display: var(--font-display), system-ui, sans-serif;
   --text: var(--font-text), system-ui, sans-serif;
   /* What the app itself is set in. Used only where the page shows the app. */
   --ui: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-
-  /* The page is the app's own background, and what stands on it is a card of the app. */
-  --page: light-dark(#f7f7f4, #111110);
-  --panel: light-dark(#eeeee9, #262724);
-  --card: light-dark(#ffffff, #1b1c19);
 
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --side: max(40px, (100vw - 1320px) / 2);
@@ -64,22 +102,10 @@
   --bar: 72px;
 }
 
-:root[data-theme='light'] {
-  --scheme: light;
-}
-
-:root[data-theme='dark'] {
-  --scheme: dark;
-}
-
-/* Dark in both themes. What wears the other theme inside it is light. */
-.night {
-  color-scheme: dark;
-  color: var(--color-text);
-}
-
 /* Wears the other theme, as an AI step does in the app. */
 .flip {
+  --dark: calc(100% - var(--theme));
+  color: var(--color-text);
   color-scheme: dark;
 }
 
@@ -329,10 +355,10 @@ kbd {
 
 :where(.choice) button[aria-pressed='true'],
 .choice::before {
-  background: light-dark(#ffffff, #45473f);
+  background: color-mix(in srgb, #ffffff, #45473f var(--dark));
   box-shadow:
     0 0 0 1px var(--line),
-    0 2px 6px -1px light-dark(rgb(24 25 22 / 0.16), rgb(0 0 0 / 0.4));
+    0 2px 6px -1px color-mix(in srgb, rgb(24 25 22 / 0.16), rgb(0 0 0 / 0.4) var(--dark));
 }
 
 @supports (anchor-scope: all) {
@@ -352,7 +378,7 @@ kbd {
        back while the mark slides. The soft end is past the edge when it is full. */
     background-image: linear-gradient(
       90deg,
-      light-dark(rgb(239 251 82 / 0.55), rgb(237 250 101 / 0.2)) calc(100% - 28px),
+      color-mix(in srgb, rgb(239 251 82 / 0.55), rgb(237 250 101 / 0.2) var(--dark)) calc(100% - 28px),
       transparent
     );
     background-size: calc(var(--passed, 0%) * 1.2) 100%;
@@ -599,20 +625,12 @@ kbd {
   color: var(--color-ai-contrast);
 }
 
-/* ---- the theme changes from one side of the window to the other ---- */
-
-@keyframes across {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-
-[data-switching]::view-transition-old(root) {
-  animation: none;
-}
-
-[data-switching]::view-transition-new(root) {
-  animation: across 620ms cubic-bezier(0.6, 0, 0.2, 1);
+/* While the theme changes, no color goes its own way after it. What moves goes on. */
+[data-switching] *,
+[data-switching] ::before,
+[data-switching] ::after {
+  transition-property: transform, translate, scale, opacity, visibility, content-visibility, width, height, left, inset, clip-path,
+    background-size !important;
 }
 
 .skip {

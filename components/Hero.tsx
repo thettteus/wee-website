@@ -8,7 +8,7 @@ import s from './Hero.module.css'
 /** The headline and the globe have the first screen to themselves. The app comes after it. */
 export function Hero() {
   return (
-    <section className={`night ${s.hero}`} id="top" data-night aria-labelledby="hero-title">
+    <section className={s.hero} id="top" aria-labelledby="hero-title">
       <div className={s.words}>
         <h1 id="hero-title">
           <span>Big work,</span>{' '}

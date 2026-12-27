@@ -64,8 +64,8 @@
   background: var(--color-surface);
   box-shadow:
     0 0 0 1px var(--line),
-    0 1px 2px light-dark(rgb(24 25 22 / 0.06), rgb(0 0 0 / 0.3)),
-    0 24px 56px -20px light-dark(rgb(24 25 22 / 0.28), rgb(0 0 0 / 0.7));
+    0 1px 2px color-mix(in srgb, rgb(24 25 22 / 0.06), rgb(0 0 0 / 0.3) var(--dark)),
+    0 24px 56px -20px color-mix(in srgb, rgb(24 25 22 / 0.28), rgb(0 0 0 / 0.7) var(--dark));
 }
 
 .panel i,
@@ -456,8 +456,8 @@
     background: var(--color-step);
     box-shadow:
       0 0 0 1px var(--color-step-line),
-      0 1px 2px light-dark(rgb(24 25 22 / 0.1), rgb(0 0 0 / 0.4)),
-      0 10px 24px -8px light-dark(rgb(24 25 22 / 0.24), rgb(0 0 0 / 0.6));
+      0 1px 2px color-mix(in srgb, rgb(24 25 22 / 0.1), rgb(0 0 0 / 0.4) var(--dark)),
+      0 10px 24px -8px color-mix(in srgb, rgb(24 25 22 / 0.24), rgb(0 0 0 / 0.6) var(--dark));
     color: var(--color-text);
     font-size: 12px;
     line-height: 1.4;
@@ -534,7 +534,7 @@
   }
 
   & em {
-    color: light-dark(#a15c00, #f2ba68);
+    color: color-mix(in srgb, #a15c00, #f2ba68 var(--dark));
     font-style: normal;
     font-weight: 600;
   }
@@ -547,7 +547,7 @@
     left: calc(-1 * var(--wire));
     width: var(--wire);
     height: 1.5px;
-    background: light-dark(#6d6f66, #96988b);
+    background: color-mix(in srgb, #6d6f66, #96988b var(--dark));
     content: '';
   }
 
@@ -732,8 +732,6 @@
 }
 
 .terminal {
-  background: #1b1c19;
-
   & figcaption {
     border-bottom: 1px solid var(--line);
     font-family: var(--ui);
@@ -758,7 +756,7 @@
     font-weight: 600;
 
     &::before {
-      color: var(--color-accent);
+      color: var(--lime);
       content: '$ ';
     }
   }

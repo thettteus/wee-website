@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { dusk, inked, onDusk } from '@/lib/theme'
 
 /** The outlines of Funnel Display at 600, in its own units, and the way a hand writes each letter. */
 const W = {
@@ -24,7 +25,11 @@ const TALL = 624
 /** The word stays, goes out, and is written again. */
 const STAY = 3
 const FADE = 1.4
-const LIME = '#edfa65'
+/** For each theme: the messages, the hashes, and what is lit. */
+const INKS = [
+  ['rgb(24 25 22 / 0.46)', 'rgb(10 107 92 / 0.55)', '#769300'],
+  ['rgb(241 241 233 / 0.42)', 'rgb(143 189 176 / 0.5)', '#edfa65'],
+]
 
 const smooth = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)))
@@ -39,8 +44,9 @@ export function Wordmark({ commits, className }: { commits: string; className: s
   useEffect(() => {
     const canvas = paper.current!
     const sheet = () => document.createElement('canvas').getContext('2d')!
-    // The text in the dark and in the light, and how lit each place is: that one is small, so its edges are soft.
-    const [pen, dim, lime, light, lit] = [canvas.getContext('2d')!, sheet(), sheet(), sheet(), sheet()]
+    // The text as it is and as it is lit, in both themes, and how lit each place is: that one is small, so its edges are soft.
+    const [pen, light, lit] = [canvas.getContext('2d')!, sheet(), sheet()]
+    const sheets = INKS.map((inks) => ({ inks, dim: sheet(), lime: sheet() }))
     const ways = letters.map(({ way }) => {
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
       path.setAttribute('d', way)
@@ -61,9 +67,9 @@ export function Wordmark({ commits, className }: { commits: string; className: s
       const dpr = Math.min(devicePixelRatio, 2)
       size = { w, h }
       const small = Math.max(4.6, w / 144)
-      for (const { canvas: one } of [pen, dim, lime, lit]) Object.assign(one, { width: w * dpr, height: h * dpr })
+      for (const { canvas: one } of [pen, lit, ...sheets.flatMap(({ dim, lime }) => [dim, lime])]) Object.assign(one, { width: w * dpr, height: h * dpr })
       Object.assign(light.canvas, { width: w / 6, height: h / 6 })
-      for (const ink of [dim, lime]) {
+      for (const [ink, words, hashes] of sheets.flatMap(({ inks: [words, hashes, lit], dim, lime }) => [[dim, words, hashes], [lime, lit]] as const)) {
         ink.scale((w / WIDE) * dpr, (w / WIDE) * dpr)
         ink.translate(0, 612)
         const word = new Path2D()
@@ -77,14 +83,14 @@ export function Wordmark({ commits, className }: { commits: string; className: s
           const from = (row * 223) % commits.length
           const line = text.slice(from, from + many)
           const y = (row + 0.5) * small * 1.2
-          if (ink === lime) {
-            ink.fillStyle = LIME
+          if (!hashes) {
+            ink.fillStyle = words
             ink.fillText(line, 0, y)
             continue
           }
-          ink.fillStyle = 'rgb(241 241 233 / 0.42)'
+          ink.fillStyle = words
           ink.fillText(line.replace(/\b[0-9a-f]{7}\b/g, ' '.repeat(7)), 0, y)
-          ink.fillStyle = 'rgb(143 189 176 / 0.5)'
+          ink.fillStyle = hashes
           ink.fillText(line.replace(/\b[0-9a-f]{7}\b|\S/g, (found) => (found[1] ? found : ' ')), 0, y)
         }
       }
@@ -120,13 +126,19 @@ export function Wordmark({ commits, className }: { commits: string; className: s
         light.fillStyle = glow
         light.fillRect(hand.x - r, hand.y - r, 2 * r, 2 * r)
       }
-      lit.globalCompositeOperation = 'copy'
-      lit.drawImage(light.canvas, 0, 0, lit.canvas.width, lit.canvas.height)
-      lit.globalCompositeOperation = 'source-in'
-      lit.drawImage(lime.canvas, 0, 0)
       pen.clearRect(0, 0, canvas.width, canvas.height)
-      pen.drawImage(dim.canvas, 0, 0)
-      pen.drawImage(lit.canvas, 0, 0)
+      // While the theme changes, one of the two goes and the other comes.
+      const dark = inked(dusk())
+      sheets.forEach(({ dim, lime }, theme) => {
+        pen.globalAlpha = theme ? dark : 1 - dark
+        if (!pen.globalAlpha) return
+        lit.globalCompositeOperation = 'copy'
+        lit.drawImage(light.canvas, 0, 0, lit.canvas.width, lit.canvas.height)
+        lit.globalCompositeOperation = 'source-in'
+        lit.drawImage(lime.canvas, 0, 0)
+        pen.drawImage(dim.canvas, 0, 0)
+        pen.drawImage(lit.canvas, 0, 0)
+      })
     }
 
     const loop = (at: number) => {
@@ -152,6 +164,7 @@ export function Wordmark({ commits, className }: { commits: string; className: s
       },
       { signal: off.signal },
     )
+    if (still) onDusk(draw, off.signal)
     canvas.addEventListener('pointerleave', () => (hand.over = false), { signal: off.signal })
     const sizes = new ResizeObserver(() => {
       build()

@@ -5,7 +5,7 @@ import s from './not-found.module.css'
 /** For a wrong address. The menu and the footer lead to the rest. */
 export default function NotFound() {
   return (
-    <div className={`night ${s.lost}`} data-night>
+    <div className={s.lost}>
       <section>
         <h1>Nothing at this address.</h1>
         <p className="lede">The link may be old, or have a typo.</p>

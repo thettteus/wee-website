@@ -296,7 +296,7 @@ const Written = memo(function Written({ t, on }: { t: number; on: boolean }) {
           ))}
         </pre>
       </figure>
-      <figure className={`night ${s.panel} ${s.terminal}`} data-on={t >= shows - 300}>
+      <figure className={`${s.panel} ${s.terminal}`} data-on={t >= shows - 300}>
         <figcaption>Terminal</figcaption>
         <pre>
           {prints.map(({ text, from, typed }, i) =>

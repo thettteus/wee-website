@@ -2,7 +2,7 @@
   position: relative;
   isolation: isolate;
   border-radius: 0 0 44px 44px;
-  background: linear-gradient(#0f100e, var(--color-canvas) 70svh);
+  background: linear-gradient(var(--deep), var(--color-canvas) 70svh);
   overflow: clip;
 }
 
@@ -41,7 +41,7 @@
   }
 
   & h1 b {
-    color: var(--color-accent);
+    color: var(--lime);
     font-weight: inherit;
   }
 
