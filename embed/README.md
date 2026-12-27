@@ -45,7 +45,7 @@ Messages go through `postMessage` and are accepted only from the same origin.
 | --- | --- | --- |
 | to the frame | `{wee: 'hello'}` | the page listens from now on; the answer is `ready`, if the app is |
 | to the frame | `{wee: 'open', id}` | the site wants another workflow |
-| to the frame | `{wee: 'press', what}` | the guide presses a button of the app: `run`, `approve`, `change` or `read`, which opens the saved file |
+| to the frame | `{wee: 'press', what}` | the guide presses a button of the app: `run` or `read`, which opens the saved file |
 | from the frame | `{wee: 'ready'}` | the first step is visible |
 | from the frame | `{wee: 'taken'}` | the visitor presses something in the app |
 | from the frame | `{wee: 'dialog', open}` | a dialog of the app opens or closes |
@@ -83,5 +83,5 @@ Nothing in what it does or how it looks. What the demo needed to look right was 
 * The frame must have a size when it loads. Do not load it hidden.
 * The wheel moves the page, also over the canvas. It stays in the app only over a list that still has a way to go. A pinch, or the wheel with Command or Control, zooms. On a touch screen, a finger that starts on the canvas moves the canvas, so on phones the site takes the finger away from the frame until there is something to read in it.
 * A workflow that someone changed by hand has no recorded run, and the Run dialog says so.
-* On a phone the canvas shows the first columns only, and a review takes its place.
+* On a phone the frame is a view of the app. What floats over the canvas stays out, because no finger can use it there. A camera shows the whole workflow, goes to the steps at work and comes back at the end. A review takes the whole frame, and its buttons answer the finger. In a tab of its own the app is whole.
 * A page served over plain http, other than on your own machine, cannot work out the fingerprint of a save that was not recorded.

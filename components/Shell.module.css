@@ -45,7 +45,24 @@
   letter-spacing: -0.02em;
 
   & svg {
-    width: 28px;
+    width: 32px;
+  }
+
+  & span {
+    margin-left: -2px;
+    color: var(--color-text-muted);
+    font: 400 15px/1 var(--text);
+    letter-spacing: 0;
+    white-space: nowrap;
+    /* On the line of "wee", which has bigger letters. */
+    translate: 0 2px;
+  }
+}
+
+/* No room for what the letters stand for: on a phone, and where the links are still in the bar. */
+@media (width < 36rem) or (68rem <= width < 75rem) {
+  .name span {
+    display: none;
   }
 }
 

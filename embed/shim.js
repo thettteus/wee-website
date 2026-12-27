@@ -109,6 +109,53 @@
     document.adoptedStyleSheets.push(sheet)
   }
 
+  /** On a phone the frame is a view of the app: no finger moves the canvas or presses what floats over it, so that
+   *  stays out, and a camera shows the whole workflow, goes to the steps at work and comes back at the end. */
+  const small = realMedia('(width < 45rem)')
+  // The app keeps 296 px of its height for what floats over the canvas (room() in ui/src/core/layout.ts). Here it is 136.
+  if (framed) Object.defineProperty(window, 'innerHeight', { get: () => document.documentElement.clientHeight + (small.matches ? 160 : 0) })
+  function film() {
+    if (!framed) return
+    const sheet = new CSSStyleSheet()
+    sheet.replaceSync(`@media (width < 45rem) {
+      :root { --dock-bottom: 0px }
+      .dock, .workflow-actions, .step-dock, .assistant-tab, .editor-tab-icon-button, .timeline-dock:not([data-expanded='true']) .btn { display: none !important }
+      /* The one line about the run comes with the run. A review has the whole frame. */
+      [data-guide='run'] .timeline-dock,
+      .canvas-column:has(.inspector-dock:not([hidden])) > .app-toolbar,
+      .canvas-column:has(.inspector-dock:not([hidden])) > .timeline-dock { display: none }
+      .canvas-row > .inspector-dock { margin-block: 12px !important }
+      .react-flow__viewport { transform: var(--camera) !important; transition: transform 900ms cubic-bezier(0.45, 0, 0.15, 1) }
+      .review-panel-form textarea { font-size: 16px } /* with smaller words an iPhone zooms the page */
+      @media (prefers-reduced-motion: reduce) { .react-flow__viewport { transition: none } }
+    }`)
+    document.adoptedStyleSheets.push(sheet)
+    let seen = [] // the steps it went to
+    const aim = () => {
+      const steps = [...document.querySelectorAll('.react-flow__node')]
+      const busy = steps.filter((step) => /running|paused/.test(step.querySelector('.step-card')?.dataset.status))
+      const run = runs.get(app.useLive.getState().activeTabId)
+      // It stays while one of them still works, and between two steps.
+      if (!steps.length || (busy.length ? busy.every((step) => seen.includes(step)) : run && !over(run))) return
+      seen = busy
+      const [width, height] = [document.documentElement.clientWidth, document.documentElement.clientHeight]
+      // The name of the workflow, the state of the run, and some air.
+      const [top, bottom, side] = [70, document.querySelector('.timeline-dock')?.checkVisibility() ? 66 : 16, 16]
+      const boxes = (busy.length ? busy : steps).map((step) => {
+        const { e: x, f: y } = new DOMMatrix(step.style.transform)
+        return [x, y, x + step.offsetWidth, y + step.offsetHeight]
+      })
+      const [x, y] = [0, 1].map((i) => Math.min(...boxes.map((box) => box[i])))
+      const [w, h] = [2, 3].map((i) => Math.max(...boxes.map((box) => box[i])) - [x, y][i - 2])
+      const zoom = Math.min(1, (width - 2 * side) / w, (height - top - bottom) / h)
+      const camera = `translate(${(width - w * zoom) / 2 - x * zoom}px, ${top + (height - top - bottom - h * zoom) / 2 - y * zoom}px) scale(${zoom})`
+      document.documentElement.style.setProperty('--camera', camera)
+    }
+    new MutationObserver(aim).observe(document.documentElement, { childList: true, subtree: true, attributeFilter: ['data-status', 'data-guide'] })
+    addEventListener('resize', () => ((seen = []), aim()))
+    aim()
+  }
+
   // ---- The app's clock, and the queue of what is about to happen ----
 
   // A recorded model wait can take a minute. Here time runs faster while a run plays, so the
@@ -730,6 +777,7 @@
         ready = true
         soften()
         point('run')
+        film()
         tell({ wee: 'ready' })
       }
       requestAnimationFrame(drawn)
@@ -755,24 +803,11 @@
 
   // The page can press the app's own buttons.
   const wait = (ms) => new Promise((done) => setTimeout(done, ms))
-  async function click(find, longest = 3000) {
-    for (let waited = 0; waited < longest; waited += 50, await wait(50)) {
-      const button = [...document.querySelectorAll('button')].find((b) => !b.disabled && find.test((b.getAttribute('aria-label') ?? b.textContent).trim()) && b.checkVisibility())
-      if (button) return button.click()
-    }
-    throw new Error(`The app has no button ${find}.`)
-  }
   const presses = {
     async run() {
       document.querySelector('.workflow-actions .btn-primary').click()
       await wait(900) // long enough to see what the run is asked for
       document.querySelector('dialog[open] .btn-primary, [role=dialog] .btn-primary').click()
-    },
-    approve: () => click(/^Approve this step$/),
-    async change() {
-      await click(/^Request changes$/)
-      await wait(900) // long enough to read the note
-      await click(/^Send to /)
     },
     /** Opens the file that the run on screen saved. */
     async read() {

@@ -286,13 +286,21 @@ const steps = {
     const [w, h] = [336, 560] // the frame on the site, on a small phone
     const phone = await visit({ name: 'phone', open: first, w, h, theme: 'light', hasTouch: true, isMobile: true })
     await phone.shot('open')
-    await phone.run()
+    await phone.tell({ wee: 'press', what: 'run' }) // as the guide does, for the app's own button is not in this view
+    const inView = (status) =>
+      phone.app.locator(`.step-card[data-status="${status}"]`).evaluateAll((all) => all.length > 0 && all.every((step) => {
+        const { left, top, right, bottom } = step.getBoundingClientRect()
+        return left >= 0 && top >= 0 && right <= document.documentElement.clientWidth && bottom <= document.documentElement.clientHeight
+      }))
     await phone.page.waitForTimeout(4000)
+    assert(await inView('running'), 'the camera is not at the steps that work')
     await phone.shot('running')
     await phone.review()
     await phone.shot('approval')
     await phone.button('Approve this step').click()
     await phone.said('finished')
+    await phone.page.waitForTimeout(1200)
+    assert(await inView('succeeded'), 'the camera did not come back at the end')
     await phone.shot('finished')
   },
 }

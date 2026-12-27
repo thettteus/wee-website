@@ -52,12 +52,12 @@ export function Icon({ name }: { name: IconName }) {
   )
 }
 
+/** The w of the headlines (Funnel Display, weight 600), in the colors of an AI step. The same drawing is in app/icon.svg. */
 export function Logo() {
   return (
-    <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect width="32" height="32" rx="7.5" fill="var(--color-text)" />
-      <path d="M11 12h10M11 12v8h10" stroke="var(--color-bg)" strokeWidth="1.6" />
-      <path d="M9 10h4v4H9zm10 0h4v4h-4zm0 8h4v4h-4z" fill="var(--color-bg)" />
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="8.5" fill="var(--color-ai)" />
+      <path d="M9.53 22.27 5.5 9.73H8.7L11.33 18.41H11.43L14.52 9.73H17.52L20.61 18.41H20.71L23.35 9.73H26.5L22.49 22.27H19.14L16.04 13.76H15.96L12.88 22.27Z" fill="var(--color-ai-contrast)" />
     </svg>
   )
 }

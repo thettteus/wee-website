@@ -13,9 +13,9 @@ type Stage = 'loading' | 'ready' | 'running' | 'command' | 'review' | 'again' | 
 /** A button of the guide presses one of the app's, or opens another job. */
 interface Button {
   label: string
-  press?: 'run' | 'approve' | 'change' | 'read'
+  press?: 'run' | 'read'
   open?: number
-  /** The app has the same one in sight. On a phone nothing in the app can be pressed, so there the guide has it. */
+  /** The app has the same one in sight, but not on a phone. */
   phone?: boolean
 }
 
@@ -99,20 +99,13 @@ export function Demo() {
     2000,
   )
 
-  const { feedback } = run.revisions[0]
   const guide: { [stage in Stage]: { says: ReactNode; can?: Button[] } } = {
     loading: { says: starts },
     ready: { says: starts, can: [{ label: 'Run it', press: 'run', phone: true }, { label: 'Another one', open: next, phone: true }] },
     running: { says: 'The steps light up as they work. This is a recorded run, played faster. The times it shows are the real ones.' },
-    command: { says: command, can: [{ label: 'Approve', press: 'approve', phone: true }] },
-    review: {
-      says: `${waiting} Read it, then approve it or ask for a change. The file is not saved before that.`,
-      can: [
-        { label: 'Approve', press: 'approve', phone: true },
-        { label: `Ask: “${feedback}”`, press: 'change', phone: true },
-      ],
-    },
-    again: { says: 'The step answered your note with a new version. Approve it, and it is saved.', can: [{ label: 'Approve', press: 'approve', phone: true }] },
+    command: { says: command },
+    review: { says: `${waiting} Approve it or ask for a change. Nothing is saved before that.` },
+    again: { says: 'The step answered your note with a new version. Approve it, and it is saved.' },
     saved: {
       says: `Saved as ${run.approval.what}. The recorded run worked for ${worked(run)} on a laptop, and its model cost $0.`,
       can: [
@@ -139,7 +132,7 @@ export function Demo() {
         ref={part}
         data-stage={stage}
         data-reading={dialog || stage === 'command' || stage === 'review' || stage === 'again'}
-        // On a phone a tap goes through the app and lands here. Its Run button is in sight, so the tap presses it.
+        // On a phone a tap goes through the app and lands here.
         onClick={({ target, currentTarget }) => {
           if (target === currentTarget && stage === 'ready' && getComputedStyle(frame.current!).pointerEvents === 'none') press('run')
         }}
@@ -155,12 +148,12 @@ export function Demo() {
           </ol>
           <p role="status">{says}</p>
           <div className={s.can}>
-            {can?.map((button, i) => (
+            {can?.map((button) => (
               <button
                 key={button.label}
                 type="button"
                 className="button"
-                data-kind={button.phone && !i ? 'run' : undefined}
+                data-kind={button.press === 'run' ? 'run' : undefined}
                 data-phone={button.phone}
                 onClick={() => (button.press ? press(button.press) : open(button.open!))}
               >

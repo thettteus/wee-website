@@ -57,9 +57,9 @@ export function Shell() {
 
   return (
     <header className={s.bar}>
-      <a className={s.name} href={part('top')} aria-label="wee, back to the top">
+      <a className={s.name} href={part('top')} aria-label="wee (workflow execution engine), back to the top">
         <Logo />
-        wee
+        wee <span>(workflow execution engine)</span>
       </a>
       <nav aria-label="On this page">{links}</nav>
       <div className={s.side}>

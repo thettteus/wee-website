@@ -73,30 +73,39 @@
 
 @media (width < 68rem) {
   .window {
+    /* It keeps its height, and the app has all of it that the words and buttons leave. */
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+    height: clamp(560px, 100svh - var(--bar) - 20px, 720px);
     border-radius: 22px;
 
     /* A finger on the canvas would move the canvas, not the page. */
     & iframe {
-      height: 560px;
+      grid-area: 3 / 1 / auto / -1;
+      height: 100%;
       pointer-events: none;
     }
   }
 
+  /* The words stay over the app and the buttons go under it, so the app stays where it is when they change. */
   .bar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: 12px var(--in) 14px;
+    display: contents;
 
-    /* What stands under it stays where it is when the words change. */
+    & ol {
+      align-self: center;
+      padding-left: var(--in);
+    }
+
     & p {
-      grid-column: 1 / -1;
-      min-height: 4.2em;
+      grid-area: 2 / 1 / auto / -1;
+      min-height: calc(4.2em + 14px);
+      padding: 0 var(--in) 14px;
+      font: 400 15px/1.4 var(--ui);
     }
   }
 
   .icon {
     grid-area: 1 / 2;
-    margin-right: -8px;
+    margin: 10px 6px 8px 0;
   }
 }
