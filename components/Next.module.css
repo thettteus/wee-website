@@ -47,6 +47,20 @@
     text-wrap: pretty;
   }
 
+  & li div {
+    display: grid;
+    gap: 7px;
+    color: var(--color-text-muted);
+    font: 400 15px/1.35 var(--text);
+    letter-spacing: 0;
+  }
+
+  /* A port, as on a step of the app. */
+  & li span {
+    padding-left: 16px;
+    background: linear-gradient(var(--color-border-strong), var(--color-border-strong)) 1px 0.48em / 6px 6px no-repeat;
+  }
+
   & li p {
     display: flex;
     gap: 9px;
@@ -99,6 +113,12 @@
       & ul {
         grid-template-rows: repeat(5, 1fr);
       }
+    }
+
+    /* What is at work says more, and has the room. */
+    & > section:nth-child(2) ul {
+      grid-template-rows: none;
+      align-content: start;
     }
 
     & > section:last-child {

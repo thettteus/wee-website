@@ -3,7 +3,7 @@ import { Mark, type State } from './Mark'
 import s from './Next.module.css'
 
 /** From docs/ROADMAP.md, with its own numbers. What works comes first for who hears or scrolls it. */
-const lanes: { state: State; cards: [key: string, says: string, about: string][] }[] = [
+const lanes: { state: State; cards: [key: string, says: string, about: string, parts?: string[]][] }[] = [
   {
     state: 'Done',
     cards: [
@@ -22,8 +22,25 @@ const lanes: { state: State; cards: [key: string, says: string, about: string][]
   {
     state: 'In progress',
     cards: [
-      ['M2.23', 'An assistant that reads your files and past runs before it answers', 'Assistant'],
-      ['ADR 0027', 'Say yes once, for the next runs too', 'Approvals'],
+      [
+        'M2.23',
+        'An assistant that knows your project',
+        'Assistant',
+        [
+          'Reads your files, the diff and past runs first',
+          'Shows its plan, and asks when in doubt',
+          'Offers to test a step, then corrects it',
+          'Remembers the notes you accept',
+          'Shows what each request sends and costs',
+          'Keeps conversations in the project, with search',
+        ],
+      ],
+      [
+        'ADR 0027',
+        'Say yes once, for the next runs too',
+        'Approvals',
+        ['Asks again if the step does something else', 'You can take it back'],
+      ],
     ],
   },
   {
@@ -57,9 +74,18 @@ export function Next() {
               {state} <span>{cards.length}</span>
             </h3>
             <ul>
-              {cards.map(([key, says, about]) => (
+              {cards.map(([key, says, about, parts]) => (
                 <li key={key}>
                   {says}
+                  {parts && (
+                    <div role="list">
+                      {parts.map((part) => (
+                        <span key={part} role="listitem">
+                          {part}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <p>
                     <Mark state={state} />
                     <code>{key}</code>
