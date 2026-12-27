@@ -41,7 +41,13 @@
   }
 
   & h1 b {
-    color: var(--lime);
+    /* The stroke of a highlighter, as on the app's empty page (ui/src/index.css, .welcome-highlight).
+       This word has no tall letters, so the stroke begins lower, under the g of the line above.
+       The word itself stays on the page's side. */
+    margin: 0 -0.02em 0 -0.08em;
+    padding: 0 0.13em 0 0.08em;
+    background: linear-gradient(transparent 28.5%, var(--color-accent) 28.5%, var(--color-accent) 92%, transparent 92%);
+    color: var(--color-accent-contrast);
     font-weight: inherit;
   }
 
