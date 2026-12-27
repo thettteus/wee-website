@@ -37,7 +37,7 @@ PLAYWRIGHT=<a folder with playwright installed> node embed/walk.mjs public/app <
 
 Address: `/app/index.html?open=<workflow id>,<another>`. Each workflow gets a tab, and the first one is on top. Without `open`, the oldest workflow opens. An id that is not in the library is ignored. `guide=1` marks the button to press next.
 
-The app follows the theme of the page around it: `data-theme` on its `<html>`, or the system's.
+In a frame, the app wears the other theme than the page around it: `data-theme` on its `<html>`, or the system's. Alone in a tab, it wears the system's.
 
 Messages go through `postMessage` and are accepted only from the same origin.
 

@@ -61,23 +61,52 @@
     tell({ wee: 'event', what: 'open', workflow })
   }
 
-  // The app follows the system's theme, and here the system is the page around it.
+  // The app follows the system's theme. On the page it wears the other one than the page.
   const realMedia = window.matchMedia.bind(window)
   const system = realMedia('(prefers-color-scheme: dark)')
   const page = framed ? parent.document.documentElement : undefined
-  const themeNow = () => page?.dataset.theme ?? (system.matches ? 'dark' : 'light')
+  const themeNow = () => ((page?.dataset.theme ?? (system.matches ? 'dark' : 'light')) === 'dark') !== framed ? 'dark' : 'light'
   const dark = Object.assign(new EventTarget(), { media: '(prefers-color-scheme: dark)', matches: themeNow() === 'dark' })
   system.addEventListener('change', () => setTheme(themeNow()))
   if (page) new MutationObserver(() => setTheme(themeNow())).observe(page, { attributeFilter: ['data-theme'] })
   own('matchMedia', (q) => (q.includes('prefers-color-scheme') ? dark : realMedia(q)))
   document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light'
+  let softly
   function setTheme(theme) {
+    document.documentElement.dataset.softly = ''
+    clearTimeout(softly)
+    softly = setTimeout(() => delete document.documentElement.dataset.softly, 700)
     dark.matches = theme === 'dark'
     dark.dispatchEvent(new Event('change'))
     // Someone who chose a theme in the app follows the page again through the app's own button.
     setTimeout(() => {
-      if (document.documentElement.dataset.theme !== theme) document.querySelector(`[aria-label="Switch to ${theme} theme"]`)?.click()
+      if (dark.matches === (theme === 'dark') && document.documentElement.dataset.theme !== theme) document.querySelector(`[aria-label="Switch to ${theme} theme"]`)?.click()
     }, 50)
+  }
+  /** The app's colors go from one theme to the other as softly and as long as the page's (app/globals.css of the
+   *  site), and those of words fast, in the middle. The browser can do that once it knows that they are colors. */
+  function soften() {
+    if (!window.CSS?.registerProperty || realMedia('(prefers-reduced-motion: reduce)').matches) return
+    const named = new Set()
+    const read = (rules) => {
+      for (const rule of rules) {
+        if (rule.selectorText?.includes('[data-theme')) for (const name of rule.style) if (name.startsWith('--')) named.add(name)
+        if (rule.cssRules) read(rule.cssRules)
+      }
+    }
+    for (const sheet of document.styleSheets) read(sheet.cssRules)
+    const now = getComputedStyle(document.documentElement)
+    const colors = [...named].filter((name) => CSS.supports('color', now.getPropertyValue(name).trim() || 'none'))
+    for (const name of colors) CSS.registerProperty({ name, syntax: '<color>', inherits: true, initialValue: 'transparent' })
+    const ways = colors.map((name) => `${name} ${/text|contrast|word/.test(name) ? '90ms linear 120ms' : '500ms ease'}`)
+    const sheet = new CSSStyleSheet()
+    // What has the other theme's colors inside the app goes the same way, and no color goes its own way after them.
+    const moves = 'transform, translate, scale, rotate, opacity, visibility, width, height, left, top, inset, clip-path'
+    sheet.replaceSync(`
+      [data-softly] *, [data-softly] ::before, [data-softly] ::after { transition-property: ${moves} !important }
+      :root[data-softly], [data-softly] .step-card[data-step='ai'] { transition: ${ways} !important }
+    `)
+    document.adoptedStyleSheets.push(sheet)
   }
 
   // ---- The app's clock, and the queue of what is about to happen ----
@@ -699,6 +728,7 @@
         const first = document.querySelector('.react-flow__node')
         if (!first || getComputedStyle(first).visibility !== 'visible') return requestAnimationFrame(drawn)
         ready = true
+        soften()
         point('run')
         tell({ wee: 'ready' })
       }

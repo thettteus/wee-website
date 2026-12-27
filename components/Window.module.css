@@ -1,4 +1,4 @@
-/* The app in a window of its own, in the theme of the page. The frame says where the app ends:
+/* The app in a window of its own, in the other theme than the page. The frame says where the app ends:
    around it the page goes on, and the wheel moves the page also inside it. */
 .window {
   position: relative;

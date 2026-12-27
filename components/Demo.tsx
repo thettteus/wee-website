@@ -135,7 +135,7 @@ export function Demo() {
       </div>
 
       <div
-        className={`out ${w.window}`}
+        className={`out flip ${w.window}`}
         ref={part}
         data-stage={stage}
         data-reading={dialog || stage === 'command' || stage === 'review' || stage === 'again'}

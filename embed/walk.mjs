@@ -262,13 +262,13 @@ const steps = {
   'the page changes the theme and the workflow without a reload': async () => {
     const { page, app, frame, shot, tell } = await visit({ name: 'theme', open: first })
     await page.evaluate(() => void (document.documentElement.dataset.theme = 'dark'))
-    await app.locator('html[data-theme=dark]').waitFor()
+    await app.locator('html[data-theme=light]').waitFor()
     if (flows[1]) {
       await tell({ wee: 'open', id: flows[1] })
       const id = await frame.evaluate(async (id) => (await (await fetch(`/api/workflows/${id}`)).json()).workflow.nodes[0].id, flows[1])
       await app.locator(`.react-flow__node[data-id="${id}"]`).waitFor()
     }
-    await shot('second-workflow-dark')
+    await shot('second-workflow-light')
   },
   'a reload starts again, and the site keeps its own storage': async () => {
     const { page, said, run } = await visit({ name: 'reload', open: first })
@@ -282,9 +282,9 @@ const steps = {
     await said('ready')
     assert.equal(await count(), before)
   },
-  'the same path on a phone, dark': async () => {
+  'the same path on a phone, dark on a light page': async () => {
     const [w, h] = [336, 560] // the frame on the site, on a small phone
-    const phone = await visit({ name: 'phone', open: first, w, h, theme: 'dark', hasTouch: true, isMobile: true })
+    const phone = await visit({ name: 'phone', open: first, w, h, theme: 'light', hasTouch: true, isMobile: true })
     await phone.shot('open')
     await phone.run()
     await phone.page.waitForTimeout(4000)
