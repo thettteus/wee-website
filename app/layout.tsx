@@ -6,9 +6,11 @@ import './globals.css'
 const display = Funnel_Display({ subsets: ['latin'], variable: '--font-display' })
 const text = Funnel_Sans({ subsets: ['latin'], variable: '--font-text' })
 
+const host = process.env.VERCEL_PROJECT_PRODUCTION_URL
+
 export const metadata: Metadata = {
-  // Set SITE_URL when you build for the real address: link previews need it.
-  metadataBase: new URL(process.env.SITE_URL ?? 'http://localhost:4321'),
+  // Link previews need the real address. Vercel says its own. On another host, set SITE_URL when you build.
+  metadataBase: new URL(process.env.SITE_URL ?? (host ? `https://${host}` : 'http://localhost:4321')),
   title: 'wee: big work, wee steps',
   description:
     'Build AI workflows you can read, limit and approve. Open source, on your own computer, with a local model or your own key.',

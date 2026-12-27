@@ -7,27 +7,34 @@ const lanes: { state: State; cards: [key: string, says: string, about: string][]
   {
     state: 'Done',
     cards: [
-      ['A1', 'Draft a workflow from one sentence', 'Assistant'],
-      ['M2.5', 'Ask before a step changes something', 'Approvals'],
-      ['M2.4', 'Stop at a limit, and say which step and why', 'Limits'],
-      ['M2.20', 'Use a local or a hosted model in each step', 'Models'],
-      ['M2.14', 'Compare models, or try a larger one when an answer fails', 'Models'],
-      ['M2.16', 'Start on a new pull request, issue or failed check', 'GitHub'],
-      ['E1', 'Test a change against answers you reviewed', 'Tests'],
-      ['DX1', 'Run a workflow from your own Go program', 'Library'],
+      ['A1', 'Write one sentence, get a workflow', 'Assistant'],
+      ['M2.22', 'When a run fails, go on from the step that failed', 'Recovery'],
+      ['M2.5', 'It asks before it changes anything', 'Approvals'],
+      ['M2.19', 'Send it back with a note, and it tries again', 'Approvals'],
+      ['M2.4', 'It stops at your limit, and says which step and why', 'Limits'],
+      ['M2.20', 'Local or hosted, each step has its own model', 'Models'],
+      ['M2.14', 'Start small, and call a larger model only when it fails', 'Models'],
+      ['M2.16', 'A pull request opens, and the work starts', 'GitHub'],
+      ['E1', 'See if a change made it better, on answers you checked', 'Tests'],
+      ['DX1', 'Put a workflow inside your own Go program', 'Library'],
     ],
   },
   {
     state: 'In progress',
-    cards: [['ADR 0027', 'Approve a step once, for its next runs too', 'Approvals']],
+    cards: [
+      ['M2.23', 'An assistant that reads your files and past runs before it answers', 'Assistant'],
+      ['ADR 0027', 'Say yes once, for the next runs too', 'Approvals'],
+    ],
   },
   {
     state: 'Backlog',
     cards: [
-      ['E3', 'Trial: train a small model on answers you checked', 'Models'],
-      ['A2', 'Connect an account, where a provider allows it', 'Models'],
-      ['A3', 'Use wee from other AI tools, and their tools in a workflow', 'MCP'],
-      ['E7', 'Run a step once for each file in a list', 'Steps'],
+      ['M2.24', 'Commands that stay in their own folder', 'Security'],
+      ['E3', 'Trial: teach a small model with answers you checked', 'Models'],
+      ['E4', 'Put the model you trained to work, and go back if it is worse', 'Models'],
+      ['A2', 'No key to paste, where your provider allows it', 'Accounts'],
+      ['A3', 'Their tools in wee, and wee in your other AI tools', 'MCP'],
+      ['E2', 'Find the cheapest model that passes your tests', 'Models'],
     ],
   },
 ]
@@ -37,7 +44,7 @@ export function Next() {
   return (
     <section className="section" id="next" aria-labelledby="next-title">
       <div className="head">
-        <h2 id="next-title">What works, and what comes next.</h2>
+        <h2 id="next-title">What works today, and what is on its way.</h2>
         <p className="lede">
           The backlog is in order, with no dates. <a href={`${REPOSITORY}/blob/main/docs/ROADMAP.md`}>The full roadmap</a>{' '}
           also lists what was dropped, and why.

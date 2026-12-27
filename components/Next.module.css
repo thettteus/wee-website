@@ -86,7 +86,7 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
 
     & ul {
-      grid-template-rows: repeat(4, 1fr);
+      grid-template-rows: repeat(6, 1fr);
     }
 
     & > section:not(:first-child) ul {
@@ -95,6 +95,10 @@
 
     & > section:first-child {
       order: 1;
+
+      & ul {
+        grid-template-rows: repeat(5, 1fr);
+      }
     }
 
     & > section:last-child {

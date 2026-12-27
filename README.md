@@ -12,7 +12,9 @@ npm run preview   # serves out/ on the same port
 
 Look at the built site too before you publish. Its stylesheets load in another order than in `npm run dev`, so what two of them set can come out differently.
 
-Link previews need the real address, so set it when you build for it:
+The demo is the app itself in a frame, at `/app/index.html`. Vercel takes `index.html` out of addresses, so `vercel.json` puts this one back. On any host, open that address after you publish.
+
+Link previews need the real address. Vercel says its own. On another host, set it when you build:
 
 ```sh
 SITE_URL=https://example.com npm run build
