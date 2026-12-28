@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { REPOSITORY } from '@/lib/repository'
+import { REPOSITORY, TRY } from '@/lib/repository'
 import { Icon } from './Icon'
 import s from './Get.module.css'
 
@@ -46,7 +46,8 @@ export function Get({ instructions }: { instructions: string }) {
         <h2 id="get-title">Get wee</h2>
         <p className="lede">
           Free and open source under Apache 2.0, with no account. A hosted model is billed by its
-          provider.
+          provider. To look first, <a href={TRY}>try it in the browser</a>: it opens in your own GitHub
+          account, which has free hours every month.
         </p>
       </div>
 

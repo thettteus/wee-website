@@ -1,5 +1,5 @@
 import { commits, flows } from '@/content/picture'
-import { REPOSITORY } from '@/lib/repository'
+import { REPOSITORY, TRY } from '@/lib/repository'
 import { Demo } from './Demo'
 import { Icon } from './Icon'
 import { Scene } from './Scene'
@@ -25,6 +25,10 @@ export function Hero() {
             <a className="button" data-kind="main" href="#get">
               <Icon name="download" />
               Get wee
+            </a>
+            <a className="button" href={TRY}>
+              <Icon name="open" />
+              Try it in the browser
             </a>
             <a className="button" data-kind="quiet" href={REPOSITORY}>
               <Icon name="github" />
