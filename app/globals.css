@@ -556,16 +556,6 @@ kbd {
   background: color-mix(in srgb, var(--color-text) 86%, var(--color-canvas));
 }
 
-.button[data-kind='quiet'] {
-  padding-inline: 16px;
-  background: none;
-  box-shadow: none;
-}
-
-.button[data-kind='quiet']:hover {
-  background: color-mix(in srgb, var(--color-text) 9%, transparent);
-}
-
 .button[data-kind='run'] {
   background: var(--color-accent);
   box-shadow: none;
