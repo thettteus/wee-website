@@ -18,6 +18,3 @@ export function took(run: Run, id: string) {
   const { startMs, endMs } = run.steps.find((step) => step.id === id)!
   return seconds((endMs ?? startMs) - startMs)
 }
-
-/** How long the run worked, without the time it waited for a person. */
-export const worked = (run: Run) => seconds(run.steps.at(-1)!.startMs)

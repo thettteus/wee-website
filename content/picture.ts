@@ -43,5 +43,5 @@ function shape(id: string): Flow {
   }
 }
 
-/** In the order of the demo. */
+/** The first four workflows of this page. */
 export const flows = ['pull-request', 'bug-report', 'release-notes', 'contract-review'].map(shape)

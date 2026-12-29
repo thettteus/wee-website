@@ -27,6 +27,7 @@ const paths = new Set(flows.map((flow) => flow.path))
 const runs = ((await read('/api/executions')) ?? []).filter((run) => paths.has(run.workflowPath) && !leaveOut.includes(run.id))
 get['/api/executions'] = runs
 for (const path of ['settings', 'templates', 'watches', 'models/local', 'evals', 'evals/sources', 'datasets']) await read(`/api/${path}`)
+for (const { name, recorded } of get['/api/templates'] ?? []) if (recorded) await read(`/api/templates/${name}/recording`)
 for (const { id } of runs) for (const part of ['', '/approvals', '/command']) await read(`/api/executions/${id}${part}`)
 for (const { id, path } of flows) {
   const { entry, workflow } = await read(`/api/workflows/${id}`)
@@ -93,8 +94,11 @@ function swapAll(pattern, to) {
 }
 const access = flows.map(({ id }) => get[`/api/workflows/${id}`]?.access).filter(Boolean)
 const inLibrary = flows[0]?.path.split('workflows/')[0]
-if (inLibrary) swap(`${inLibrary}workflows/`, 'workflows/')
+const library = () => inLibrary && swap(`${inLibrary}workflows/`, 'workflows/')
+// Given as a relative path, the library is also the end of the whole ones, so those go first.
+if (inLibrary?.startsWith('/')) library()
 for (const { configFile } of access) swap(configFile.split('/workflows/')[0], '~/wee')
+library()
 for (const { workspaceRoot } of access) if (workspaceRoot.startsWith('/')) swap(workspaceRoot, `~/${workspaceRoot.split('/').pop()}`)
 swapAll(/(\/private)?(\/(Users|home)\/|\/tmp\/claude|\/var\/folders\/)[^\s"'`\\<>,;)]*/g, (path) => `~/${path.split('/').pop()}`)
 const git = (key) => {

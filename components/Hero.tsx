@@ -1,5 +1,6 @@
 import { commits, flows } from '@/content/picture'
-import { REPOSITORY, TRY } from '@/lib/repository'
+import { TRY } from '@/lib/repository'
+import { demo } from '@/content/demo'
 import { Demo } from './Demo'
 import { Icon } from './Icon'
 import { Scene } from './Scene'
@@ -30,15 +31,11 @@ export function Hero() {
               <Icon name="open" />
               Try it in the browser
             </a>
-            <a className="button" data-kind="quiet" href={REPOSITORY}>
-              <Icon name="github" />
-              See the code
-            </a>
           </div>
         </div>
         <Scene commits={commits} flows={flows} />
       </div>
-      <Demo />
+      <Demo jobs={demo} />
     </section>
   )
 }

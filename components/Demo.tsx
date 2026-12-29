@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { jobs } from '@/content/jobs'
-import { worked } from '@/lib/run'
+import type { Demos } from '@/content/demo'
 import { useTurns } from '@/lib/turns'
 import { Icon } from './Icon'
 import s from './Demo.module.css'
 import w from './Window.module.css'
 
-type Stage = 'loading' | 'ready' | 'running' | 'command' | 'review' | 'again' | 'saved' | 'stopped'
+type Stage = 'loading' | 'ready' | 'running' | 'review' | 'again' | 'saved' | 'stopped'
 
 /** A button of the guide presses one of the app's, or opens another job. */
 interface Button {
@@ -20,15 +19,14 @@ interface Button {
 }
 
 /** Which of the guide's three words each moment belongs to. */
-const at: { [stage in Stage]: number } = { loading: 0, ready: 0, running: 1, command: 1, review: 2, again: 2, saved: 3, stopped: 3 }
-
-/** Every example has a tab in the app, and the first one is on top. */
-const app = `/app/index.html?open=${jobs.map(({ id }) => id)}`
+const at: { [stage in Stage]: number } = { loading: 0, ready: 0, running: 1, review: 2, again: 2, saved: 3, stopped: 3 }
 
 /** The app itself in a window, and a guide on top of it that follows what the
  *  visitor does. The app answers from recorded runs, so it needs no server, key
  *  or model (public/app). */
-export function Demo() {
+export function Demo({ jobs }: { jobs: Demos }) {
+  // Every example has a tab in the app, and the first one is on top.
+  const app = `/app/index.html?open=${jobs.map(({ id }) => id)}`
   // The workflow on top in the app, and how far each one is.
   const [job, setJob] = useState(0)
   const [stages, setStages] = useState<{ [id: string]: Stage }>({})
@@ -59,16 +57,16 @@ export function Demo() {
       const index = jobs.findIndex(({ id }) => id === data.workflow)
       if (index < 0) return
       if (data.what === 'open') setJob(index)
-      else if (data.what === 'waiting') set(data.workflow, data.tool === 'terminal' ? 'command' : data.round ? 'again' : 'review')
+      else if (data.what === 'waiting') set(data.workflow, data.round ? 'again' : 'review')
       else if (data.what === 'finished') set(data.workflow, data.state === 'succeeded' ? 'saved' : 'stopped')
       else set(data.workflow, 'running')
     }
     addEventListener('message', hear)
     tell({ wee: 'hello' }) // the app may have been ready before this page was
     return () => removeEventListener('message', hear)
-  }, [])
+  }, [jobs])
 
-  const { id, name, run, starts, command, waiting } = jobs[job]
+  const { id, name, starts, waiting, done, answer, worked } = jobs[job]
   const stage = stages[id] ?? 'loading'
   const next = (job + 1) % jobs.length
 
@@ -82,10 +80,10 @@ export function Demo() {
   const press = (what: Button['press']) => {
     setTaken(true)
     if (what !== 'read') set(id, 'running') // at once, so that a second click does not press again
-    tell({ wee: 'press', what })
+    tell({ wee: 'press', what, step: answer })
   }
 
-  // It stops where a person decides.
+  // It stops where a person decides, or at its end.
   useTurns(
     part,
     (busy) => {
@@ -103,27 +101,28 @@ export function Demo() {
     loading: { says: starts },
     ready: { says: starts, can: [{ label: 'Run it', press: 'run', phone: true }, { label: 'Another one', open: next, phone: true }] },
     running: { says: 'The steps light up as they work. This is a recorded run, played faster. The times it shows are the real ones.' },
-    command: { says: command },
     review: { says: `${waiting} Approve it or ask for a change. Nothing is saved before that.` },
     again: { says: 'The step answered your note with a new version. Approve it, and it is saved.' },
     saved: {
-      says: `Saved as ${run.approval.what}. The recorded run worked for ${worked(run)} on a laptop, and its model cost $0.`,
+      says: `${done} The recorded run worked for ${worked} on a laptop, and its model cost $0.`,
       can: [
-        { label: 'Open the file', press: 'read' },
-        { label: `Next: ${jobs[next].short.toLowerCase()}`, open: next },
+        { label: waiting ? 'Open the file' : 'Read it', press: 'read' },
+        { label: `Next: ${jobs[next].name}`, open: next },
       ],
     },
     stopped: { says: 'The run stopped there. Nothing was saved.', can: [{ label: 'Start again', open: job }] },
   }
   const { says, can } = guide[stage]
+  // What asks for nothing ends where there is something to read.
+  const now = waiting ? at[stage] : Math.min(at[stage], 2)
 
   return (
     <section id="demo" className={s.demo} aria-labelledby="demo-title">
       <div className="head">
         <h2 id="demo-title">This is wee at work.</h2>
         <p className="lede">
-          A sandbox with the app itself and recorded runs of four workflows. Each one stops where a person decides.
-          Nothing leaves this page.
+          A sandbox with the app itself and recorded runs of four of its templates. Three of them only read. The
+          other one stops before it saves, and you decide. Nothing leaves this page.
         </p>
       </div>
 
@@ -131,7 +130,7 @@ export function Demo() {
         className={`out flip ${w.window}`}
         ref={part}
         data-stage={stage}
-        data-reading={dialog || stage === 'command' || stage === 'review' || stage === 'again'}
+        data-reading={dialog || stage === 'review' || stage === 'again'}
         // On a phone a tap goes through the app and lands here.
         onClick={({ target, currentTarget }) => {
           if (target === currentTarget && stage === 'ready' && getComputedStyle(frame.current!).pointerEvents === 'none') press('run')
@@ -139,9 +138,9 @@ export function Demo() {
       >
         <div className={`${w.bar} ${s.guide}`}>
           <ol>
-            {['Run', 'Watch', 'Decide'].map((word, i) => (
-              <li key={word} data-done={i < at[stage]} aria-current={i === at[stage] ? 'step' : undefined}>
-                <i>{i < at[stage] && <Icon name="check" />}</i>
+            {['Run', 'Watch', waiting ? 'Decide' : 'Read'].map((word, i) => (
+              <li key={i} data-done={i < now} aria-current={i === now ? 'step' : undefined}>
+                <i>{i < now && <Icon name="check" />}</i>
                 {word}
               </li>
             ))}

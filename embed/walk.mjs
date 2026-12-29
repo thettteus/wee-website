@@ -158,6 +158,7 @@ const steps = {
     await shot('running')
     await review()
     await shot('approval')
+    const file = (await app.locator('.review-payload').innerText()).trim().split('\n').at(-1).slice(0, 40)
     await button('Approve this step').click()
     await said('finished')
     await state('Succeeded in')
@@ -166,7 +167,7 @@ const steps = {
     assert.equal(await app.locator('.notification-toast').count(), 0)
     await button('Notifications').waitFor()
     await tell({ wee: 'press', what: 'read' })
-    await app.getByRole('dialog').getByRole('heading').nth(1).waitFor() // the file, with its own titles
+    await app.getByRole('dialog').getByText(file).first().waitFor()
     await shot('file')
   },
   'a text changed by hand is saved, and the next run asks again': async () => {
@@ -306,7 +307,7 @@ const steps = {
 }
 for (const open of flows.slice(1)) {
   steps[`${open} runs to its end, and once more without a question`] = async () => {
-    const { page, app, button, said, state, run, again, review, shot } = await visit({ name: open, open })
+    const { page, app, button, said, state, run, again, review, shot, tell } = await visit({ name: open, open })
     await shot('open')
     await run()
     // A command and a file each ask on their own.
@@ -320,6 +321,11 @@ for (const open of flows.slice(1)) {
       await button('Approve this step').waitFor({ state: 'detached' })
     }
     await state('Succeeded in')
+    // The guide offers to open what came out, also when nothing was saved.
+    await tell({ wee: 'press', what: 'read' })
+    await app.getByRole('dialog').waitFor()
+    await shot('result')
+    await page.keyboard.press('Escape')
     await again()
     await said('finished', 2)
     await state('Succeeded in')

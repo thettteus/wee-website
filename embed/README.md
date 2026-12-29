@@ -11,12 +11,8 @@ This is the real wee web app, built from its own source, running in a visitor's 
 | `shim.js` | Takes the place of the server inside the page. |
 | `build.sh` | Builds the app with the shim and the recordings into a folder. |
 | `walk.mjs` | Walks the finished demo in a browser as a visitor would, and stops on what is wrong. It takes a minute. |
-| `wee.patch` | A review and an output that show the file as it reads, a notification list without the reviews you answered, and drafted steps that keep your local model. |
-| `wee-ask-once.patch` | "Don't ask again" in a review, and "Ask again" in the settings of the step. Its decision, ADR 0027, is only proposed. |
-| `wee-fit-window.patch` | The canvas puts a workflow in the fewest rows with which the window shows it whole. A review keeps its buttons on the screen, also in a short window and on a phone. A run that could not start says why where its dialog opens. |
-| `wee-run-bar.patch` | Run activity is one line that says how the run goes, and opens only when a person opens it. A review stands beside the canvas, in the place of the settings of a step, and waits there or on its card. On a low phone there is still room to read the file. A notice is only for what is not on the screen. A step that a cancel stopped reads as cancelled. |
 
-The four patches are what was changed in wee so that the demo shows nothing the app does not have. wee's `main` has had that work since 25 December 2026 (`44a28ff`), parts of it written again, so a checkout of it needs no patch. Delete them once the demo is built from there.
+The demo that is here was built on 28 December 2026 from wee's branch `m2.26-real-templates`, before its four templates were on `main`.
 
 ## How to rebuild
 
@@ -24,10 +20,10 @@ The four patches are what was changed in wee so that the demo shows nothing the 
 node embed/draft.mjs <server url> draft.json --save
 node embed/capture.mjs <server url> fixtures.json draft.json [ids of runs to leave out ...]
 embed/build.sh <wee checkout> fixtures.json public/app
-PLAYWRIGHT=<a folder with playwright installed> node embed/walk.mjs public/app <folder for screenshots> pull-request
+PLAYWRIGHT=<a folder with playwright installed> node embed/walk.mjs public/app <folder for screenshots> three-ways
 ```
 
-1. **Record.** On a wee server, run each workflow with its default inputs and with each step's own model. Clear the cache first, because a step answered from the cache cannot be replayed. Record at least one run you approve and one where you ask for changes and then approve. Save the workflow before you run it: a run made on an older version is shown in History and is not played.
+1. **Record.** On a wee server, run each workflow with its default inputs and with each step's own model, or with the model of its run setup. Clear the cache first, because a step answered from the cache cannot be replayed. Where a workflow asks for an approval, record at least one run you approve and one where you ask for changes and then approve. Read what the runs answered: a small model can be wrong, and the demo shows it as it is. Save the workflow before you run it: a run made on an older version is shown in History and is not played.
 2. **Draft.** `--save` puts the drafted workflow in the library. The command says which file its run needs. Run it once in the app and approve what it writes.
 3. **Capture.** The model server must be running too, so that its models are listed. Read what the command prints: the private paths it replaced, any it still found, and what a visitor can do in each workflow. It ends with an error if a workflow has no run to play. `KEEP_OUT="one,another"` leaves out templates with those words, and stops if a word is left anywhere.
 4. **Build.** The checkout needs its dependencies installed. The script writes only in the out dir, and keeps the recordings there too.
@@ -45,7 +41,7 @@ Messages go through `postMessage` and are accepted only from the same origin.
 | --- | --- | --- |
 | to the frame | `{wee: 'hello'}` | the page listens from now on; the answer is `ready`, if the app is |
 | to the frame | `{wee: 'open', id}` | the site wants another workflow |
-| to the frame | `{wee: 'press', what}` | the guide presses a button of the app: `run` or `read`, which opens the saved file |
+| to the frame | `{wee: 'press', what, step}` | the guide presses a button of the app: `run` or `read`, which opens the saved file, or what the last step wrote if the run saved none. With `step`, it opens what that one wrote |
 | from the frame | `{wee: 'ready'}` | the first step is visible |
 | from the frame | `{wee: 'taken'}` | the visitor presses something in the app |
 | from the frame | `{wee: 'dialog', open}` | a dialog of the app opens or closes |
@@ -71,10 +67,11 @@ Whatever has no recording is refused with a short message that says so: other in
 
 ## What the build changes in the app
 
-Nothing in what it does or how it looks. What the demo needed to look right was changed in wee itself, in the patches above. The build adds only what a page around the app needs, and never touches the checkout:
+Nothing in what it does or how it looks. The build adds only what a page around the app needs, and never touches the checkout:
 
 * The app starts after the shim has loaded the recordings. If the lines this replaces are not in the source exactly once, the build stops and names them.
 * The button that the guide talks about gets a ring, and the buttons of a review a little more room for it.
+* A workflow that is taller than the frame opens with the app's own "Show every step".
 * The panel under the canvas does not scroll until it is enlarged, and a list that reaches its end lets the page go on.
 
 ## Known limits

@@ -238,7 +238,7 @@
   const drop = (run) => queue.splice(0, queue.length, ...queue.filter((item) => item.run !== run))
 
   own('WebSocket', function (url) {
-    const run = runs.get(decodeURIComponent(/\/api\/executions\/([^/]+)\/events$/.exec(url)?.[1] ?? ''))
+    const run = runs.get(decodeURIComponent(/\/api\/executions\/([^/]+)\/events(?:\?|$)/.exec(url)?.[1] ?? ''))
     let open = true
     const watcher = {
       say: (event) => this.onmessage?.({ data: JSON.stringify({ prevHash: '', executionId: run.id, ...event }) }),
@@ -663,6 +663,14 @@
       for (const worker of written) workers.set(`${entry.path.replace(/\/[^/]*$/, '')} ${worker.id}`, [worker])
       return entry
     },
+    // The assistant keeps its conversations in the project. Here there is none, and they last until the page is reloaded.
+    'GET /api/assistant/:kind': () => [],
+    'PUT /api/assistant/:kind/:id': () => ({ rev: hex(8) }),
+    'DELETE /api/assistant/:kind/:id': () => undefined,
+    'GET /api/executions/:id/progress': ({ id }) => {
+      const state = stateOf(find(runs, id, 'execution').events)
+      return { state, running: state === 'running' }
+    },
     'POST /api/cache/clear': () => ({ removed: 0 }),
     'PUT /api/settings': (_, body) => (get['/api/settings'] = body),
     'GET /api/secrets': (_, __, url) => Object.fromEntries((url.searchParams.get('names') ?? '').split(',').filter(Boolean).map((name) => [name, false])),
@@ -756,6 +764,18 @@
       app.leavePage()
     }
     await app.openLibraryDocument(here, id)
+    whole()
+  }
+
+  /** The app opens a tall workflow at a size to read, with its last steps under the edge. In this lower window its own
+   *  "Show every step" brings them in. */
+  function whole() {
+    requestAnimationFrame(() => {
+      const steps = [...document.querySelectorAll('.react-flow__node')]
+      if (!steps.length || getComputedStyle(steps[0]).visibility !== 'visible') return whole()
+      const tools = document.querySelector('[aria-label="Show every step"]')
+      if (framed && steps.some((step) => step.getBoundingClientRect().bottom > tools.getBoundingClientRect().top)) tools.click()
+    })
   }
 
   window.weeDemo = {
@@ -809,10 +829,11 @@
       await wait(900) // long enough to see what the run is asked for
       document.querySelector('dialog[open] .btn-primary, [role=dialog] .btn-primary').click()
     },
-    /** Opens the file that the run on screen saved. */
-    async read() {
-      const saved = requests(runs.get(app.useLive.getState().activeTabId).events).at(-1).nodeId
-      document.querySelector(`.react-flow__node[data-id="${saved}"] [aria-label="Open output"]`).click()
+    /** Opens what this step made, or else the file the run on screen saved, or what its last step wrote. */
+    async read({ step }) {
+      const { events } = runs.get(app.useLive.getState().activeTabId)
+      const nodeId = step ?? (requests(events).at(-1) ?? events.findLast((event) => event.type === 'ArtifactCreated')).nodeId
+      document.querySelector(`.react-flow__node[data-id="${nodeId}"] [aria-label="Open output"]`).click()
     },
   }
 
@@ -820,7 +841,7 @@
     if (source !== window.parent || origin !== here || !data) return
     if (data.wee === 'hello' && ready) tell({ wee: 'ready' }) // the page was slower than the app
     if (data.wee === 'open') void loaded.then(() => open(data.id)).then(() => point('run'))
-    if (data.wee === 'press' && Object.hasOwn(presses, data.what)) presses[data.what]().catch(console.error)
+    if (data.wee === 'press' && Object.hasOwn(presses, data.what)) presses[data.what](data).catch(console.error)
   })
 
   /** Whether a list under the wheel still has a way to go. */

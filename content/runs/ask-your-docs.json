@@ -1,0 +1,103 @@
+{
+ "id": "ask-your-docs",
+ "recorded": {
+  "run": "ask-your-docs-20261228T222653-b165e3",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-28"
+ },
+ "inputs": {
+  "folder": "docs",
+  "question": "How many requests can I send in a minute, and what happens when I go over?"
+ },
+ "steps": [
+  {
+   "id": "choose-words",
+   "kind": "ai",
+   "startMs": 0,
+   "endMs": 3164,
+   "output": {
+    "words": "requests per minute, exceed, limit, over, surpass, threshold, rate, exceed limit, over limit, exceed rate, threshold limit"
+   }
+  },
+  {
+   "id": "find-passages",
+   "kind": "filesystem",
+   "startMs": 3164,
+   "endMs": 3166,
+   "output": {
+    "content": "6 passages of 17, the best match first.\n\n## Rate\ndocs/limits.md:5: A live key can send 300 requests a minute, and a test key 30. The limit is for each key, not for each account.\ndocs/limits.md:7: When a key goes over it, Tidepost answers `429` and the header `Retry-After` has the number of seconds to wait. The\ndocs/limits.md:8: requests over the limit are not kept: send them again. A key that goes over the limit for ten minutes in a row is paused\ndocs/limits.md:9: for one hour, and the owner of the account gets an email.\n\n## 2026-09\ndocs/changelog.md:5: - The limit of a live key went from 120 to 300 requests a minute.\ndocs/changelog.md:6: - The history of a parcel stays for 18 months. It was 12.\n\n## Size\ndocs/limits.md:13: A request can register up to 100 parcels. The body can have up to 1 MB.\n\n## Plans\ndocs/billing.md:10: | Plan | Parcels a month | Price a month | Each parcel over it |\ndocs/billing.md:11: | --- | --- | --- | --- |\ndocs/billing.md:12: | Starter | 1,000 | €19 | €0.03 |\ndocs/billing.md:13: | Growth | 10,000 | €129 | €0.02 |\ndocs/billing.md:14: | Fleet | 100,000 | €890 | €0.01 |\n\n## When your server does not answer\ndocs/webhooks.md:12: Tidepost tries again after 1 minute, 10 minutes, 1 hour and 6 hours. After the fourth try it gives up on that call,\ndocs/webhooks.md:13: and the move is still in `GET /v2/parcels/{id}`. An address that fails for three days in a row is turned off.\n\n## History\ndocs/limits.md:17: Tidepost keeps the moves of a parcel for 18 months after it is delivered. After that, only the date of delivery stays.\n",
+    "matches": 7
+   }
+  },
+  {
+   "id": "answer",
+   "kind": "ai",
+   "startMs": 3166,
+   "endMs": 16188,
+   "output": {
+    "asked": "How many requests can I send in a minute, and what happens when I go over?",
+    "evidence": [
+     {
+      "place": "docs/limits.md:5",
+      "quote": "A live key can send 300 requests a minute, and a test key 30. The limit is for each key, not for each account.",
+      "saysAboutIt": "The number of requests a live key can send in a minute is 300."
+     },
+     {
+      "place": "docs/limits.md:7",
+      "quote": "When a key goes over it, Tidepost answers `429` and the header `Retry-After` has the number of seconds to wait.",
+      "saysAboutIt": "When a key goes over the limit, Tidepost responds with a 429 status code and a Retry-After header."
+     },
+     {
+      "place": "docs/limits.md:8",
+      "quote": "requests over the limit are not kept: send them again. A key that goes over the limit for ten minutes in a row is paused",
+      "saysAboutIt": "Requests over the limit are not kept and must be resent."
+     }
+    ],
+    "found": true,
+    "reply": "A live key can send 300 requests a minute (docs/limits.md:5). When a key goes over the limit, Tidepost answers `429` and the header `Retry-After` has the number of seconds to wait (docs/limits.md:7). Requests over the limit are not kept: send them again (docs/limits.md:8)."
+   }
+  },
+  {
+   "id": "check-citations",
+   "kind": "ai",
+   "startMs": 16189,
+   "endMs": 29246,
+   "output": {
+    "checks": [
+     {
+      "claim": "A live key can send 300 requests a minute",
+      "place": "docs/limits.md:5",
+      "stated": true
+     },
+     {
+      "claim": "When a key goes over the limit, Tidepost answers `429` and the header `Retry-After` has the number of seconds to wait",
+      "place": "docs/limits.md:7",
+      "stated": true
+     },
+     {
+      "claim": "Requests over the limit are not kept: send them again",
+      "place": "docs/limits.md:8",
+      "stated": true
+     },
+     {
+      "claim": "A live key can send 300 requests a minute",
+      "place": "docs/limits.md:5",
+      "stated": true
+     },
+     {
+      "claim": "When a key goes over the limit, Tidepost answers `429` and the header `Retry-After` has the number of seconds to wait",
+      "place": "docs/limits.md:7",
+      "stated": true
+     },
+     {
+      "claim": "Requests over the limit are not kept: send them again",
+      "place": "docs/limits.md:8",
+      "stated": true
+     }
+    ],
+    "verdict": "supported",
+    "writtenAnswer": "A live key can send 300 requests a minute (docs/limits.md:5). When a key goes over the limit, Tidepost answers `429` and the header `Retry-After` has the number of seconds to wait (docs/limits.md:7). Requests over the limit are not kept: send them again (docs/limits.md:8)."
+   }
+  }
+ ]
+}

@@ -23,10 +23,8 @@ test('every line the review talks about is in the diff', () => {
   }
 })
 
-for (const { id, run, waiting, command } of jobs)
+for (const { id, run } of jobs)
   test(`${id}: it waits for a person, and can be downloaded`, () => {
     assert.ok(run.approval.payload && run.revisions[0].feedback)
-    assert.doesNotMatch(waiting, /undefined|NaN|\b0 /)
-    assert.equal(!!command, run.steps.some(({ kind }) => kind === 'terminal'))
     assert.ok(existsSync(`public/workflows/${id}.zip`))
   })
