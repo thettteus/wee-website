@@ -1,0 +1,150 @@
+{
+ "id": "three-ways",
+ "recorded": {
+  "run": "three-ways-20261228T222552-d18c97",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-28"
+ },
+ "inputs": {
+  "criteria": "No customer pays twice. Two people can keep it running. It is live in two weeks.",
+  "problem": "Our web shop makes a PDF invoice while the customer waits for the checkout page. It takes 4 seconds, and on busy days some requests time out and the customer pays twice. We run one Python application and one PostgreSQL database. The team is two people."
+ },
+ "steps": [
+  {
+   "id": "smallest-change",
+   "kind": "ai",
+   "startMs": 0,
+   "endMs": 37216,
+   "output": {
+    "approach": "A lightweight Python script that generates the PDF invoice in a background thread, reducing the main checkout process latency. The script runs in a separate process, using the existing PostgreSQL database for data retrieval. This ensures the main checkout page loads quickly, and the PDF is generated asynchronously.",
+    "assumptions": [
+     "The existing PostgreSQL database can be queried for the necessary invoice data.",
+     "The two-person team can manage the new script and its dependencies.",
+     "The PDF generation process can be done in a background thread without affecting the main checkout process.",
+     "The existing Python application can be modified to support the background thread."
+    ],
+    "breaks": [
+     "If the background process fails, the customer might still see the PDF invoice before payment.",
+     "If the PostgreSQL database is unresponsive, the PDF generation will fail.",
+     "If the background thread is not properly managed, it could consume excessive resources.",
+     "If the team is unable to maintain the new script, it could lead to increased technical debt."
+    ],
+    "days": 3,
+    "steps": [
+     "Create a new Python script that generates the PDF invoice using the existing PostgreSQL database.",
+     "Modify the existing Python application to run the new script in a background thread.",
+     "Test the new setup to ensure the main checkout page loads quickly and the PDF is generated asynchronously.",
+     "Monitor the system for any issues related to the new background process.",
+     "Ensure the new script is properly documented and the team is trained on its usage.",
+     "Implement error handling to prevent the customer from paying twice.",
+     "Validate the solution with real-world usage to ensure it meets the criteria."
+    ]
+   }
+  },
+  {
+   "id": "usual-way",
+   "kind": "ai",
+   "startMs": 0,
+   "endMs": 25655,
+   "output": {
+    "approach": "A state machine with a retry mechanism and a caching layer is built to handle the PDF generation process. The state machine manages the workflow of generating the invoice, and the retry mechanism ensures that failed requests are retried. The caching layer stores the generated PDFs to avoid redundant processing.",
+    "assumptions": [
+     "The PDF generation process can be represented as a state machine with defined states and transitions.",
+     "The retry mechanism can be implemented with a limited number of retries and a delay between retries.",
+     "The caching layer can be implemented using a in-memory cache or a distributed cache.",
+     "The system can handle the current load and scale as needed."
+    ],
+    "breaks": [
+     "The state machine may not handle unexpected errors or edge cases, leading to incorrect state transitions.",
+     "The retry mechanism may not prevent all timeouts, especially if the underlying service is unresponsive.",
+     "The caching layer may not handle cache invalidation correctly, leading to serving outdated PDFs.",
+     "The system may not handle high traffic during peak times, leading to timeouts and customer payments twice."
+    ],
+    "days": 7,
+    "steps": [
+     "Design the state machine for the PDF generation process, including states like 'waiting', 'generating', 'success', and 'failure'.",
+     "Implement a retry mechanism with a delay between retries to handle temporary failures.",
+     "Implement a caching layer to store generated PDFs and avoid redundant processing.",
+     "Integrate the state machine with the existing Python application and PostgreSQL database.",
+     "Test the system under load to ensure it handles the current traffic and avoids timeouts.",
+     "Monitor the system for any issues, such as incorrect state transitions or cache invalidation problems.",
+     "Iterate on the system based on feedback and performance metrics."
+    ]
+   }
+  },
+  {
+   "id": "rethink",
+   "kind": "ai",
+   "startMs": 0,
+   "endMs": 13523,
+   "output": {
+    "approach": "Build a caching layer between the Python application and PostgreSQL to reduce the time taken to generate the PDF invoice. The caching layer will store the generated PDFs temporarily, so that subsequent requests can retrieve the PDF from cache instead of generating it from scratch. This reduces the load on the PostgreSQL database and the Python application, preventing timeouts and duplicate payments.",
+    "assumptions": [
+     "The PDF invoice can be cached for a short period of time.",
+     "The caching layer can be implemented with minimal changes to the existing Python application.",
+     "The PostgreSQL database can handle the reduced load from the caching layer.",
+     "The two-person team can implement and maintain the caching layer within the given timeframe."
+    ],
+    "breaks": [
+     "The caching layer might not work if the PDF invoice changes frequently, leading to incorrect invoices being served.",
+     "The caching layer might not handle a large number of unique PDF invoices, leading to cache misses and increased load on the Python application.",
+     "The caching layer might not be properly configured, leading to stale or outdated PDF invoices being served.",
+     "The two-person team might not have the expertise to implement the caching layer, leading to delays or errors in deployment."
+    ],
+    "days": 7,
+    "steps": [
+     "Implement a caching layer between the Python application and PostgreSQL using a Redis or Memcached instance.",
+     "Configure the caching layer to store generated PDF invoices for a short period of time.",
+     "Modify the Python application to first check the cache for the PDF invoice before generating it from scratch.",
+     "Test the caching layer to ensure it reduces the time taken to generate the PDF invoice and prevents timeouts.",
+     "Monitor the system to ensure the caching layer is working as expected and does not cause any issues with the PDF invoices.",
+     "Iterate on the caching layer based on feedback and performance metrics."
+    ]
+   }
+  },
+  {
+   "id": "decide",
+   "kind": "ai",
+   "startMs": 37216,
+   "endMs": 59940,
+   "output": {
+    "compared": [
+     {
+      "criterion": "No customer pays twice.",
+      "rethink": "The rethink approach does not directly address the issue of customers paying twice. It focuses on caching PDFs, which may not prevent the main checkout process from timing out and causing duplicate payments.",
+      "smallestChange": "The smallest-change approach directly addresses the issue by generating the PDF in a background thread, ensuring the main checkout process is not blocked. This reduces the risk of timeouts and duplicate payments.",
+      "usualWay": "The usual-way approach uses a state machine and caching, which may not directly prevent the customer from paying twice. The state machine's retry mechanism and caching layer may not fully address the root cause of the problem."
+     },
+     {
+      "criterion": "Two people can keep it running.",
+      "rethink": "The rethink approach requires implementing a caching layer, which may be complex for a two-person team. The assumptions about the team's expertise and the ability to maintain the caching layer are uncertain.",
+      "smallestChange": "The smallest-change approach is simpler and requires minimal changes to the existing system. The two-person team can manage the new script and its dependencies, making it easier to maintain.",
+      "usualWay": "The usual-way approach requires designing and implementing a state machine and caching layer, which is more complex and may be challenging for a two-person team to maintain."
+     },
+     {
+      "criterion": "It is live in two weeks.",
+      "rethink": "The rethink approach takes seven days, which is within the two-week timeframe. However, the complexity of implementing a caching layer may delay the timeline.",
+      "smallestChange": "The smallest-change approach takes three days, which is well within the two-week timeframe. It is a quick fix that can be implemented and tested in a short period.",
+      "usualWay": "The usual-way approach takes seven days, which is also within the two-week timeframe. However, the complexity of the state machine and caching layer may require more time and resources."
+     }
+    ],
+    "decision": "smallest-change",
+    "file": "decisions/smallest-change.md",
+    "text": "The smallest-change approach is the best choice as it directly addresses the problem of customers paying twice by generating the PDF in a background thread. This ensures the main checkout process is not blocked, reducing the risk of timeouts. The approach is simple and can be implemented in three days, which is well within the two-week timeframe. The two-person team can manage the new script and its dependencies, making it easier to maintain. The approach also ensures the main checkout page loads quickly, improving the user experience."
+   }
+  },
+  {
+   "id": "save-decision",
+   "kind": "filesystem",
+   "startMs": 59941,
+   "endMs": 60263,
+   "output": {
+    "bytesWritten": 541
+   }
+  }
+ ],
+ "approval": {
+  "what": "decisions/smallest-change.md",
+  "payload": "The smallest-change approach is the best choice as it directly addresses the problem of customers paying twice by generating the PDF in a background thread. This ensures the main checkout process is not blocked, reducing the risk of timeouts. The approach is simple and can be implemented in three days, which is well within the two-week timeframe. The two-person team can manage the new script and its dependencies, making it easier to maintain. The approach also ensures the main checkout page loads quickly, improving the user experience."
+ }
+}

@@ -29,14 +29,16 @@ SITE_URL=https://example.com npm run build
 | `app/globals.css` | Colors (with the app's own names), type, buttons and step cards |
 | `components/` | One component and one stylesheet for each section. `Window.module.css` is the window with the app, and `File.module.css` a file with its lines, which more than one section shows |
 | `content/runs/` | What wee answered. Only the short `workflow.yaml` in `issue-triage.json` was written by hand |
-| `content/jobs.ts` | Reads from those runs what the guide and the cards show |
+| `content/demo.ts` | The four wee templates of the demo, and what its guide says of them |
+| `content/jobs.ts` | Reads from the other runs what the cards under "Examples" and the chart of "A laptop is enough" show |
+| `scripts/keep-run.mjs` | Makes a file for `content/runs/` out of a run that wee recorded |
 | `content/attempts.ts` | The five things of "You decide how far it goes": the lines that say each one, what a step tried, and what wee answered |
 | `content/draft.ts` | Reads what the assistant wrote, and when, from the recording in `public/app/`, for "Say it" |
 | `lib/turns.ts` | What lets the examples go on by themselves while they are on screen, wait for who reads one, and start the count again on the one a visitor picks |
 | `public/install.md` | What "Ask your agent" copies |
 | `public/matt.webp` | The portrait on the card beside the questions |
 | `lib/repository.ts` | The address of wee on GitHub. It must not be in a client component: a section made on the server gets no text from one |
-| `content/picture.ts` | What the globe beside the headline is made of: the commits, and the steps and links of the four workflows |
+| `content/picture.ts` | What the globe beside the headline is made of: the commits, and the steps and links of the four workflows in `content/workflows/` |
 | `lib/theme.ts` | How dark the page is now, for what is drawn on a canvas |
 | `lib/globe.ts`, `lib/signs.ts` | That globe: its places and its four runs as numbers, and its text, which WebGL draws |
 | `content/workflows/` | The workflows behind those runs, with their sample files |
@@ -46,13 +48,13 @@ SITE_URL=https://example.com npm run build
 
 ## What is real
 
-Every answer, time and chart about a run comes from a file in `content/runs/`. They were recorded in wee with Qwen3 4B, on a laptop, on 24 and 25 December 2026, and `wee replay` verified the record of the four runs of the demo. The companies, people, code and numbers in the sample files are made up.
+Every answer, time and chart about a run comes from a file in `content/runs/`. They were recorded in wee with Qwen3 4B, on a laptop, on 24, 25 and 28 December 2026. The companies, people, code and numbers in the sample files are made up. The papers in `deep-research.json` are real.
 
-The four workflows of the demo were written by hand for this page. wee does not come with them: the page says so, and has them to download.
+The four workflows of the demo are templates of wee. In API Security Review the small model lets one of the three flaws pass, and the guide says so. The workflows under "Examples" and in the chart were written by hand for this page. wee does not come with them: the page says so, and has them to download.
 
 "Say it, draw it or write it" is drawn for this site, with the words and the look of the app. Its workflow was drafted by Qwen3 4B from the sentence in the scene, and "Say it" plays that recording, four times faster. The file under "Write it" is the same workflow with less to read, written by hand: wee gives both the same hash, `00300bff…`. The terminal beside it is what wee printed for that file.
 
-The demo at the top is the app itself, answering from those runs. The first run starts by itself and stops where a person decides. It plays faster than it was, and the durations on its cards are the recorded ones.
+The demo at the top is the app itself, answering from its runs. The first run starts by itself and stops where a person decides. The other three only read, and end by themselves. It plays faster than it was, and the durations on its cards are the recorded ones.
 
 In "You decide how far it goes", what wee says to each attempt is its own answer (`content/runs/attempts.txt`). The tests compare them.
 
@@ -72,7 +74,13 @@ The theme is one number, `--theme` in `app/globals.css`, from 0% (light) to 100%
 scripts/pack-workflow.sh <wee binary> content/workflows/*
 ```
 
-**The wee app.** Build `public/app/` again. See [embed/README.md](embed/README.md). The changes made in wee for the demo are in the four patches there, and in wee's `main`. If the app's words changed, change them in `components/Ways.tsx` too.
+**A template of the demo.** Record it again in the server that `embed/README.md` talks about, build the demo, and keep the run for the guide:
+
+```sh
+node scripts/keep-run.mjs <workspace folder> <run id> 'Qwen3 4B, 4-bit' > content/runs/<template>.json
+```
+
+**The wee app.** Build `public/app/` again. See [embed/README.md](embed/README.md). If the app's words changed, change them in `components/Ways.tsx` too.
 
 **The recording of the assistant.** `npm run check` compares it with the words of the page. Restart `npm run dev`, which reads it once.
 

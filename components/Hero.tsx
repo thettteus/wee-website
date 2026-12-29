@@ -1,5 +1,6 @@
 import { commits, flows } from '@/content/picture'
 import { TRY } from '@/lib/repository'
+import { demo } from '@/content/demo'
 import { Demo } from './Demo'
 import { Icon } from './Icon'
 import { Scene } from './Scene'
@@ -34,7 +35,7 @@ export function Hero() {
         </div>
         <Scene commits={commits} flows={flows} />
       </div>
-      <Demo />
+      <Demo jobs={demo} />
     </section>
   )
 }

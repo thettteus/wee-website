@@ -64,53 +64,10 @@ export const log = bug.inputs
     mine: line.includes(errors.line),
   }))
 
-const terms = answer<{ breaks: unknown[] }>(contract, 'compare-clauses').breaks.length
-
-/** The recorded jobs of the demo, in its order. */
-export const jobs: {
-  id: string
-  name: string
-  short: string
-  run: Run
-  /** What the guide says before the run, */
-  starts: string
-  /** when a command asks first, */
-  command?: string
-  /** and when the result waits. */
-  waiting: string
-}[] = [
-  {
-    id: 'pull-request',
-    name: 'Review a pull request',
-    short: 'Pull request',
-    run: code as unknown as Run,
-    starts: 'Reads a diff, your team’s rules and a checklist. Two AI steps check it at the same time, and a third writes the review.',
-    waiting: `The review is ready: ${checks.length} lines to change, ${missing.length} things to add.`,
-  },
-  {
-    id: 'bug-report',
-    name: 'Turn a complaint into an issue',
-    short: 'Bug report',
-    run: bug as unknown as Run,
-    starts: 'Reads a customer’s message and the server’s log, finds the error behind it, and writes an issue you can start on.',
-    command: 'It wants to run awk, to keep only the errors of the log. A command runs only if you approve it.',
-    waiting: `The issue is ready, with the steps and the error that came ${errors.times} times.`,
-  },
-  {
-    id: 'release-notes',
-    name: 'Write release notes',
-    short: 'Release notes',
-    run: notesRun as unknown as Run,
-    starts: 'Reads the commits of a release, drops the chores, and writes the rest for the people who use it.',
-    command: 'It wants to run awk, to sort the commits. A command runs only if you approve it.',
-    waiting: `The notes are ready: ${notes.length} sentences for a changelog.`,
-  },
-  {
-    id: 'contract-review',
-    name: 'Check a contract',
-    short: 'Contract',
-    run: contract as unknown as Run,
-    starts: 'Not only for code: reads a supplier’s agreement and your own terms, and writes what to ask for before you sign.',
-    waiting: `The note is ready: ${terms} clauses to change, with the wording to ask for.`,
-  },
+/** The recorded runs of "A laptop is enough", in its order. The first three are also the cards above it. */
+export const jobs: { id: string; short: string; run: Run }[] = [
+  { id: 'pull-request', short: 'Pull request', run: code as unknown as Run },
+  { id: 'bug-report', short: 'Bug report', run: bug as unknown as Run },
+  { id: 'release-notes', short: 'Release notes', run: notesRun as unknown as Run },
+  { id: 'contract-review', short: 'Contract', run: contract as unknown as Run },
 ]

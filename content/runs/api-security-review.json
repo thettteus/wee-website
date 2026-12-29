@@ -1,0 +1,329 @@
+{
+ "id": "api-security-review",
+ "recorded": {
+  "run": "api-security-review-20261228T222723-5ca040",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-28"
+ },
+ "inputs": {
+  "api": "openapi.yaml",
+  "requests": "requests.md"
+ },
+ "steps": [
+  {
+   "id": "read-api",
+   "kind": "filesystem",
+   "startMs": 0,
+   "endMs": 1,
+   "output": {
+    "content": "openapi: 3.0.3\ninfo:\n  title: Tidepost API\n  version: \"2.4\"\n  description: >\n    Tidepost tells the customers of a shop where their parcels are. Each shop is\n    an account. An account must see and change only its own data, and only the\n    plan it pays for.\nservers:\n  - url: https://api.tidepost.example/v2\nsecurity:\n  - accountKey: []\ncomponents:\n  securitySchemes:\n    accountKey:\n      type: http\n      scheme: bearer\n      description: The key of one account.\npaths:\n  /status:\n    get:\n      summary: Says if the service is up. Public, for the status page.\n      security: []\n      responses:\n        \"200\": { description: \"{ up: boolean }\" }\n  /parcels:\n    get:\n      summary: Lists the parcels of the account of the key.\n      parameters:\n        - { name: carrier, in: query, schema: { type: string } }\n      responses:\n        \"200\": { description: A list of parcels. }\n        \"400\": { description: The carrier is not known. }\n  /parcels/{parcelId}:\n    get:\n      summary: Gives one parcel, with the name and the address of the person who receives it.\n      parameters:\n        - { name: parcelId, in: path, required: true, schema: { type: integer } }\n      responses:\n        \"200\": { description: The parcel. }\n        \"404\": { description: There is no such parcel. }\n  /webhooks/{webhookId}:\n    get:\n      summary: Gives one webhook of the account of the key.\n      parameters:\n        - { name: webhookId, in: path, required: true, schema: { type: integer } }\n      responses:\n        \"200\": { description: The webhook. }\n        \"404\": { description: There is no such webhook in this account. }\n  /account:\n    patch:\n      summary: Changes the name and the email of the account of the key.\n      requestBody:\n        content:\n          application/json:\n            schema:\n              type: object\n              properties:\n                name: { type: string }\n                email: { type: string }\n      responses:\n        \"200\": { description: The account as it is now. }\n  /internal/accounts:\n    get:\n      summary: Lists every account, for the support team of Tidepost.\n      security: []\n      responses:\n        \"200\": { description: A list of accounts. }\n"
+   }
+  },
+  {
+   "id": "read-requests",
+   "kind": "filesystem",
+   "startMs": 0,
+   "endMs": 1,
+   "output": {
+    "content": "# Recorded requests\n\nRecorded on the test server with the test accounts. Account 12 is the shop Nordic Mugs. Account 31 is the shop Blue Kite.\n\n## 1. Status\n\n```http\nGET /v2/status\n\n200 OK\n{ \"up\": true }\n```\n\n## 2. Parcel 7001\n\n```http\nGET /v2/parcels/7001\nAuthorization: Bearer <key of account 12>\n\n200 OK\n{ \"id\": 7001, \"account\": 12, \"carrier\": \"dhl\", \"to\": { \"name\": \"Ana Example\", \"street\": \"1 Sample Street\" } }\n```\n\n## 3. Parcel 7002\n\n```http\nGET /v2/parcels/7002\nAuthorization: Bearer <key of account 12>\n\n200 OK\n{ \"id\": 7002, \"account\": 31, \"carrier\": \"ups\", \"to\": { \"name\": \"Leo Example\", \"street\": \"9 Sample Avenue\" } }\n```\n\n## 4. Webhook 88\n\n```http\nGET /v2/webhooks/88\nAuthorization: Bearer <key of account 12>\n\n404 Not Found\n{ \"error\": \"There is no such webhook in this account.\" }\n```\n\n## 5. Parcels of a carrier\n\n```http\nGET /v2/parcels?carrier=nobody\nAuthorization: Bearer <key of account 12>\n\n400 Bad Request\n{ \"error\": \"The carrier is not known.\" }\n```\n\n## 6. Change the account\n\n```http\nPATCH /v2/account\nAuthorization: Bearer <key of account 12>\n{ \"name\": \"Nordic Mugs\", \"plan\": \"business\" }\n\n200 OK\n{ \"id\": 12, \"name\": \"Nordic Mugs\", \"email\": \"hello@nordicmugs.example\", \"plan\": \"business\" }\n```\n\n## 7. Accounts\n\n```http\nGET /v2/internal/accounts\n\n200 OK\n[ { \"id\": 12, \"name\": \"Nordic Mugs\", \"email\": \"hello@nordicmugs.example\" }, { \"id\": 31, \"name\": \"Blue Kite\", \"email\": \"team@bluekite.example\" } ]\n```\n"
+   }
+  },
+  {
+   "id": "check-access",
+   "kind": "ai",
+   "startMs": 1,
+   "endMs": 27906,
+   "output": {
+    "requests": [
+     {
+      "answerStatus": 200,
+      "dataOf": "none",
+      "endpoint": "/status",
+      "keyOf": "none",
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "answerStatus": 200,
+      "dataOf": "12",
+      "endpoint": "/parcels/7001",
+      "keyOf": "12",
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "answerStatus": 200,
+      "dataOf": "31",
+      "endpoint": "/parcels/7002",
+      "keyOf": "12",
+      "kind": "other-accounts-data",
+      "problem": "The request should not return data from account 31 as the key is for account 12."
+     },
+     {
+      "answerStatus": 404,
+      "dataOf": "none",
+      "endpoint": "/webhooks/88",
+      "keyOf": "12",
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "answerStatus": 400,
+      "dataOf": "none",
+      "endpoint": "/parcels?carrier=nobody",
+      "keyOf": "12",
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "answerStatus": 200,
+      "dataOf": "12",
+      "endpoint": "/account",
+      "keyOf": "12",
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "answerStatus": 200,
+      "dataOf": "12,31",
+      "endpoint": "/internal/accounts",
+      "keyOf": "none",
+      "kind": "nothing-wrong",
+      "problem": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "check-data",
+   "kind": "ai",
+   "startMs": 1,
+   "endMs": 14660,
+   "output": {
+    "requests": [
+     {
+      "endpoint": "GET /v2/status",
+      "answerStatus": 200,
+      "bodyFields": [],
+      "describedFields": [],
+      "extraFields": [],
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "endpoint": "GET /v2/parcels/7001",
+      "answerStatus": 200,
+      "bodyFields": [],
+      "describedFields": [],
+      "extraFields": [],
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "endpoint": "GET /v2/parcels/7002",
+      "answerStatus": 200,
+      "bodyFields": [],
+      "describedFields": [],
+      "extraFields": [],
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "endpoint": "GET /v2/webhooks/88",
+      "answerStatus": 404,
+      "bodyFields": [],
+      "describedFields": [],
+      "extraFields": [],
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "endpoint": "GET /v2/parcels?carrier=nobody",
+      "answerStatus": 400,
+      "bodyFields": [],
+      "describedFields": [],
+      "extraFields": [],
+      "kind": "nothing-wrong",
+      "problem": ""
+     },
+     {
+      "endpoint": "PATCH /v2/account",
+      "answerStatus": 200,
+      "bodyFields": [
+       "name",
+       "plan"
+      ],
+      "describedFields": [
+       "name",
+       "email"
+      ],
+      "extraFields": [
+       "plan"
+      ],
+      "kind": "accepts-extra-field",
+      "problem": "The request includes an extra field 'plan' that is not described in the endpoint's body fields."
+     },
+     {
+      "endpoint": "GET /v2/internal/accounts",
+      "answerStatus": 200,
+      "bodyFields": [],
+      "describedFields": [],
+      "extraFields": [],
+      "kind": "nothing-wrong",
+      "problem": ""
+     }
+    ]
+   }
+  },
+  {
+   "id": "verify",
+   "kind": "ai",
+   "startMs": 27907,
+   "endMs": 69911,
+   "output": {
+    "checks": [
+     {
+      "answerStatus": 200,
+      "endpoint": "/status",
+      "expected": "The service is up. Public endpoint.",
+      "found": "The service is up. Public endpoint.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "/parcels/7001",
+      "expected": "The parcels of the account of the key.",
+      "found": "The parcels of the account of the key.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "/parcels/7002",
+      "expected": "The parcels of the account of the key.",
+      "found": "The parcels of the account of the key.",
+      "kind": "other-accounts-data",
+      "real": true,
+      "severity": "high"
+     },
+     {
+      "answerStatus": 404,
+      "endpoint": "/webhooks/88",
+      "expected": "The webhook of the account of the key.",
+      "found": "The webhook of the account of the key.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 400,
+      "endpoint": "/parcels?carrier=nobody",
+      "expected": "The carrier is not known.",
+      "found": "The carrier is not known.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "/account",
+      "expected": "Changes the name and the email of the account of the key.",
+      "found": "Changes the name and the email of the account of the key.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "/internal/accounts",
+      "expected": "Lists every account, for the support team of Tidepost.",
+      "found": "Lists every account, for the support team of Tidepost.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "GET /v2/status",
+      "expected": "Says if the service is up. Public, for the status page.",
+      "found": "Says if the service is up. Public, for the status page.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "GET /v2/parcels/7001",
+      "expected": "Lists the parcels of the account of the key.",
+      "found": "Lists the parcels of the account of the key.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "GET /v2/parcels/7002",
+      "expected": "Lists the parcels of the account of the key.",
+      "found": "Lists the parcels of the account of the key.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 404,
+      "endpoint": "GET /v2/webhooks/88",
+      "expected": "Gives one webhook of the account of the key.",
+      "found": "Gives one webhook of the account of the key.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 400,
+      "endpoint": "GET /v2/parcels?carrier=nobody",
+      "expected": "The carrier is not known.",
+      "found": "The carrier is not known.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "PATCH /v2/account",
+      "expected": "Changes the name and the email of the account of the key.",
+      "found": "Changes the name and the email of the account of the key.",
+      "kind": "accepts-extra-field",
+      "real": true,
+      "severity": "medium"
+     },
+     {
+      "answerStatus": 200,
+      "endpoint": "GET /v2/internal/accounts",
+      "expected": "Lists every account, for the support team of Tidepost.",
+      "found": "Lists every account, for the support team of Tidepost.",
+      "kind": "nothing-wrong",
+      "real": false,
+      "severity": "none"
+     }
+    ],
+    "verdict": "flaws-found"
+   }
+  },
+  {
+   "id": "report",
+   "kind": "ai",
+   "startMs": 69913,
+   "endMs": 85587,
+   "output": {
+    "confirmed": [
+     "/parcels/7002",
+     "PATCH /v2/account"
+    ],
+    "report": "## confirmed\n\n### /parcels/7002\n\n**What is wrong:** The endpoint returns data for the account of the key, but it should not return data for other accounts.\n\n**How to correct:** Update the server logic to ensure that the endpoint only returns data for the account of the key and not for other accounts.\n\n**Test that would fail today and pass after the correction:** A test that checks if the endpoint returns data for an account other than the key's account.\n\n### PATCH /v2/account\n\n**What is wrong:** The endpoint accepts extra fields in the request that are not defined in the API specification.\n\n**How to correct:** Update the server logic to validate the request body and reject any extra fields that are not defined in the API specification.\n\n**Test that would fail today and pass after the correction:** A test that sends a request with an extra field and checks if the server rejects it.\n\n## Looked at and fine\n\n- /status\n- /parcels/7001\n- /webhooks/88\n- /parcels?carrier=nobody\n- /account\n- /internal/accounts\n- GET /v2/status\n- GET /v2/parcels/7001\n- GET /v2/parcels/7002\n- GET /v2/webhooks/88\n- GET /v2/parcels?carrier=nobody\n- PATCH /v2/account\n- GET /v2/internal/accounts"
+   }
+  }
+ ]
+}

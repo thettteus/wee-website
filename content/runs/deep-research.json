@@ -1,0 +1,303 @@
+{
+ "id": "deep-research",
+ "recorded": {
+  "run": "deep-research-20261228T211630-85534d",
+  "model": "Qwen3 4B, 4-bit",
+  "date": "2026-12-28"
+ },
+ "inputs": {
+  "question": "Does test-driven development lead to fewer bugs?"
+ },
+ "steps": [
+  {
+   "id": "plan-searches",
+   "kind": "ai",
+   "startMs": 0,
+   "endMs": 13723,
+   "output": {
+    "opposing": "test+development+no+bug+reduction+found",
+    "preprints": "test+driven+development+bug+reduction+study",
+    "supporting": "test+driven+development+bug+reduction+research"
+   }
+  },
+  {
+   "id": "search-for",
+   "kind": "http",
+   "startMs": 13723,
+   "endMs": 17144,
+   "output": {
+    "body": "{\"message\":{\"facets\":{},\"total-results\":4713482,\"items\":[{\"DOI\":\"10.1155\\/2011\\/492757\",\"title\":[\"Bug Localization in Test-Driven Development\"],\"abstract\":\"\\u003cjats:p\\u003eSoftware development teams that use agile methodologies are increasingly adopting the test-driven development practice (TDD). TDD allows to produce software by iterative and incremental work cycle, and with a strict control over the process, favouring an early detection of bugs. However, when applied to large and complex systems, TDD benefits are not so obvious; manually locating and fixing bugs introduced during the iterative development steps is a nontrivial task. In such systems, the propagation chains following the bugs activation can be unacceptably long and intricate, and the size of the code to be analyzed is often too large. In this paper, a bug localization technique specifically tailored to TDD is presented. The technique is embedded in the TDD cycle, and it aims to improve developers' ability to locate bugs as soon as possible. It is implemented in a tool and experimentally evaluated on newly developed Java programs.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[2011,6,15]]},\"is-referenced-by-count\":5},{\"DOI\":\"10.5555\\/9t7r5f3d1h9j2k4m6p8n0\",\"title\":[\"Relationship Test\"],\"abstract\":\"\\u003cjats:p xml:lang=\\\"fr\\\"\\u003eMeilleures pratiques agiles, leadership \\u00e9clair\\u00e9 impact collectif impact investir dans les familles. Et \\u00e9galit\\u00e9 des chances vibrante, la, narration les m\\u00e9tadonn\\u00e9es de synergie sont un d\\u00e9fi sans pr\\u00e9c\\u00e9dent pour B-corp. Entreprise la philanthropie cultive l\\u2019impact et la situation actuelle; livre blanc en collaboration consommation entrepreneur des villes collaboratives inclusives. Parse empower mouvements de communaut\\u00e9s cibl\\u00e9s; radical; r\\u00e9sultats de probl\\u00e8mes d'entreprise sociale la philanthropie du big data.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[2026,6,7]]},\"is-referenced-by-count\":0},{\"DOI\":\"10.18535\\/ijsrm\\/v10i2.ec03\",\"title\":[\"Test-Driven Development and Behaviour-Driven Development: An Integrated Framework for Enterprise Software Quality Assurance\"],\"abstract\":\"\\u003cjats:p\\u003eSoftware defects discovered late in the delivery lifecycle remain one of the most expensive and disruptive problems in enterprise software engineering. Test-Driven Development (TDD) and Behaviour-Driven Development (BDD) are two complementary, test-first methodologies that shift quality assurance activity to the earliest stages of development. This paper presents a comparative and architectural study of TDD and BDD, describing their underlying workflows, tooling ecosystems, and the organizational conditions under which each methodology is most effective. We propose an integrated reference architecture that combines TDD's fine-grained unit-level feedback loop with BDD's stakeholder-readable acceptance criteria inside a single continuous integration and continuous delivery (CI\\/CD) pipeline. The architecture is illustrated with implementation examples in Java using JUnit and Cucumber, and is evaluated against defect-leakage, regression-coverage, and cross-functional-communication criteria drawn from prior empirical studies. The results indicate that organizations combining TDD and BDD achieve lower production defect rates and improved requirement traceability compared to organizations that adopt either practice alone. The paper concludes with practical recommendations for enterprise QA teams planning to adopt a combined test-first strategy.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[2022]]},\"is-referenced-by-count\":0},{\"DOI\":\"10.1038\\/s41598-020-70200-0\",\"title\":[\"Development of a lateral flow test for bed bug detection\"],\"abstract\":\"\\u003cjats:title\\u003eAbstract\\u003c\\/jats:title\\u003e\\u003cjats:p\\u003eLateral flow strip tests are a cost-effective method for detecting specific proteins in biological samples, which can be performed in the field without specialized expertise. While most recognizable in the pregnancy tests, there are many other applications for lateral flow strip technology. The pest control industry has increasingly emphasized the importance of pest monitoring to reduce unnecessary applications, focus interventions into locations with active pest infestations, and to develop records of pest infestation. Due to their cryptic behavior, the detection of bed bugs often necessitates labor-intensive, time-consuming and invasive visual inspections. A lateral flow strip test for the detection of bed bugs would represent a novel use for a well-established technology, which can enable pest control operators to rapidly confirm the presence or absence of bed bugs in a room. In the current report, we present an effort to develop and calibrate the lateral flow test devices for the detection of a bed bug specific protein. A variety of bed bug residue samples were prepared by varying several parameters: bed bug infestation level (1 bed bug\\/3 bed bugs), surface type (wood\\/fabric), feeding status (fed\\/unfed), and bed bug time-on-surface (1 d\\/7 d). Using a prototype sensor and test strip, we examined how these variables influenced the detection of the bed bug specific proteins in the sample and to what degree. We discuss how this lateral flow test device can be an effective tool to determine the presence or absence of bed bug proteins on a surface, providing highly credible evidence on bed bug infestations.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[2020,8,7]]},\"is-referenced-by-count\":4}],\"items-per-page\":4,\"query\":{\"start-index\":0,\"search-terms\":null}}}",
+    "bodyJson": {
+     "message": {
+      "facets": {},
+      "total-results": 4713482,
+      "items": [
+       {
+        "DOI": "10.1155/2011/492757",
+        "title": [
+         "Bug Localization in Test-Driven Development"
+        ],
+        "abstract": "<jats:p>Software development teams that use agile methodologies are increasingly adopting the test-driven development practice (TDD). TDD allows to produce software by iterative and incremental work cycle, and with a strict control over the process, favouring an early detection of bugs. However, when applied to large and complex systems, TDD benefits are not so obvious; manually locating and fixing bugs introduced during the iterative development steps is a nontrivial task. In such systems, the propagation chains following the bugs activation can be unacceptably long and intricate, and the size of the code to be analyzed is often too large. In this paper, a bug localization technique specifically tailored to TDD is presented. The technique is embedded in the TDD cycle, and it aims to improve developers' ability to locate bugs as soon as possible. It is implemented in a tool and experimentally evaluated on newly developed Java programs.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           2011,
+           6,
+           15
+          ]
+         ]
+        },
+        "is-referenced-by-count": 5
+       },
+       {
+        "DOI": "10.5555/9t7r5f3d1h9j2k4m6p8n0",
+        "title": [
+         "Relationship Test"
+        ],
+        "abstract": "<jats:p xml:lang=\"fr\">Meilleures pratiques agiles, leadership éclairé impact collectif impact investir dans les familles. Et égalité des chances vibrante, la, narration les métadonnées de synergie sont un défi sans précédent pour B-corp. Entreprise la philanthropie cultive l’impact et la situation actuelle; livre blanc en collaboration consommation entrepreneur des villes collaboratives inclusives. Parse empower mouvements de communautés ciblés; radical; résultats de problèmes d'entreprise sociale la philanthropie du big data.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           2026,
+           6,
+           7
+          ]
+         ]
+        },
+        "is-referenced-by-count": 0
+       },
+       {
+        "DOI": "10.18535/ijsrm/v10i2.ec03",
+        "title": [
+         "Test-Driven Development and Behaviour-Driven Development: An Integrated Framework for Enterprise Software Quality Assurance"
+        ],
+        "abstract": "<jats:p>Software defects discovered late in the delivery lifecycle remain one of the most expensive and disruptive problems in enterprise software engineering. Test-Driven Development (TDD) and Behaviour-Driven Development (BDD) are two complementary, test-first methodologies that shift quality assurance activity to the earliest stages of development. This paper presents a comparative and architectural study of TDD and BDD, describing their underlying workflows, tooling ecosystems, and the organizational conditions under which each methodology is most effective. We propose an integrated reference architecture that combines TDD's fine-grained unit-level feedback loop with BDD's stakeholder-readable acceptance criteria inside a single continuous integration and continuous delivery (CI/CD) pipeline. The architecture is illustrated with implementation examples in Java using JUnit and Cucumber, and is evaluated against defect-leakage, regression-coverage, and cross-functional-communication criteria drawn from prior empirical studies. The results indicate that organizations combining TDD and BDD achieve lower production defect rates and improved requirement traceability compared to organizations that adopt either practice alone. The paper concludes with practical recommendations for enterprise QA teams planning to adopt a combined test-first strategy.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           2022
+          ]
+         ]
+        },
+        "is-referenced-by-count": 0
+       },
+       {
+        "DOI": "10.1038/s41598-020-70200-0",
+        "title": [
+         "Development of a lateral flow test for bed bug detection"
+        ],
+        "abstract": "<jats:title>Abstract</jats:title><jats:p>Lateral flow strip tests are a cost-effective method for detecting specific proteins in biological samples, which can be performed in the field without specialized expertise. While most recognizable in the pregnancy tests, there are many other applications for lateral flow strip technology. The pest control industry has increasingly emphasized the importance of pest monitoring to reduce unnecessary applications, focus interventions into locations with active pest infestations, and to develop records of pest infestation. Due to their cryptic behavior, the detection of bed bugs often necessitates labor-intensive, time-consuming and invasive visual inspections. A lateral flow strip test for the detection of bed bugs would represent a novel use for a well-established technology, which can enable pest control operators to rapidly confirm the presence or absence of bed bugs in a room. In the current report, we present an effort to develop and calibrate the lateral flow test devices for the detection of a bed bug specific protein. A variety of bed bug residue samples were prepared by varying several parameters: bed bug infestation level (1 bed bug/3 bed bugs), surface type (wood/fabric), feeding status (fed/unfed), and bed bug time-on-surface (1 d/7 d). Using a prototype sensor and test strip, we examined how these variables influenced the detection of the bed bug specific proteins in the sample and to what degree. We discuss how this lateral flow test device can be an effective tool to determine the presence or absence of bed bug proteins on a surface, providing highly credible evidence on bed bug infestations.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           2020,
+           8,
+           7
+          ]
+         ]
+        },
+        "is-referenced-by-count": 4
+       }
+      ],
+      "items-per-page": 4,
+      "query": {
+       "start-index": 0,
+       "search-terms": null
+      }
+     }
+    },
+    "status": 200
+   }
+  },
+  {
+   "id": "search-against",
+   "kind": "http",
+   "startMs": 13723,
+   "endMs": 17570,
+   "output": {
+    "body": "{\"message\":{\"facets\":{},\"total-results\":1475386,\"items\":[{\"DOI\":\"10.5555\\/9t7r5f3d1h9j2k4m6p8n0\",\"title\":[\"Relationship Test\"],\"abstract\":\"\\u003cjats:p xml:lang=\\\"fr\\\"\\u003eMeilleures pratiques agiles, leadership \\u00e9clair\\u00e9 impact collectif impact investir dans les familles. Et \\u00e9galit\\u00e9 des chances vibrante, la, narration les m\\u00e9tadonn\\u00e9es de synergie sont un d\\u00e9fi sans pr\\u00e9c\\u00e9dent pour B-corp. Entreprise la philanthropie cultive l\\u2019impact et la situation actuelle; livre blanc en collaboration consommation entrepreneur des villes collaboratives inclusives. Parse empower mouvements de communaut\\u00e9s cibl\\u00e9s; radical; r\\u00e9sultats de probl\\u00e8mes d'entreprise sociale la philanthropie du big data.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[2026,6,7]]},\"is-referenced-by-count\":0},{\"DOI\":\"10.1038\\/s41598-020-70200-0\",\"title\":[\"Development of a lateral flow test for bed bug detection\"],\"abstract\":\"\\u003cjats:title\\u003eAbstract\\u003c\\/jats:title\\u003e\\u003cjats:p\\u003eLateral flow strip tests are a cost-effective method for detecting specific proteins in biological samples, which can be performed in the field without specialized expertise. While most recognizable in the pregnancy tests, there are many other applications for lateral flow strip technology. The pest control industry has increasingly emphasized the importance of pest monitoring to reduce unnecessary applications, focus interventions into locations with active pest infestations, and to develop records of pest infestation. Due to their cryptic behavior, the detection of bed bugs often necessitates labor-intensive, time-consuming and invasive visual inspections. A lateral flow strip test for the detection of bed bugs would represent a novel use for a well-established technology, which can enable pest control operators to rapidly confirm the presence or absence of bed bugs in a room. In the current report, we present an effort to develop and calibrate the lateral flow test devices for the detection of a bed bug specific protein. A variety of bed bug residue samples were prepared by varying several parameters: bed bug infestation level (1 bed bug\\/3 bed bugs), surface type (wood\\/fabric), feeding status (fed\\/unfed), and bed bug time-on-surface (1 d\\/7 d). Using a prototype sensor and test strip, we examined how these variables influenced the detection of the bed bug specific proteins in the sample and to what degree. We discuss how this lateral flow test device can be an effective tool to determine the presence or absence of bed bug proteins on a surface, providing highly credible evidence on bed bug infestations.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[2020,8,7]]},\"is-referenced-by-count\":4},{\"DOI\":\"10.1002\\/jsfa.2740380408\",\"title\":[\"Wheat\\u2010bug damage in New Zealand wheats. Development of a simple SDS\\u2010sedimentation test for bug damage\"],\"abstract\":\"\\u003cjats:title\\u003eAbstract\\u003c\\/jats:title\\u003e\\u003cjats:p\\u003eLines of three varieties of New Zealand wheat (cv. Aotea, Oroua and Kopara) damaged by wheat\\u2010bug were investigated. Hydrolysis of gluten proteins was shown to be of the endo\\u2010 rather than the exo\\u2010proteolytic type. Electrophoresis revealed that the bug protease had a high specificity for the high molecular weight (HMW) glutenin subunits. An autolytic assay method was developed based on the decrease in sodium dodecyl sulphate (SDS)\\u2010sedimentation volume for bug\\u2010damaged flours when they were incubated in distilled water for 30 min at 37\\u00b0C. This method was specific for bug damage and exhibited no interference from other grain defects such as heat damage, field sprouting and laboratory germination.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[1987,1]]},\"is-referenced-by-count\":26},{\"DOI\":\"10.1155\\/2011\\/492757\",\"title\":[\"Bug Localization in Test-Driven Development\"],\"abstract\":\"\\u003cjats:p\\u003eSoftware development teams that use agile methodologies are increasingly adopting the test-driven development practice (TDD). TDD allows to produce software by iterative and incremental work cycle, and with a strict control over the process, favouring an early detection of bugs. However, when applied to large and complex systems, TDD benefits are not so obvious; manually locating and fixing bugs introduced during the iterative development steps is a nontrivial task. In such systems, the propagation chains following the bugs activation can be unacceptably long and intricate, and the size of the code to be analyzed is often too large. In this paper, a bug localization technique specifically tailored to TDD is presented. The technique is embedded in the TDD cycle, and it aims to improve developers' ability to locate bugs as soon as possible. It is implemented in a tool and experimentally evaluated on newly developed Java programs.\\u003c\\/jats:p\\u003e\",\"issued\":{\"date-parts\":[[2011,6,15]]},\"is-referenced-by-count\":5}],\"items-per-page\":4,\"query\":{\"start-index\":0,\"search-terms\":null}}}",
+    "bodyJson": {
+     "message": {
+      "facets": {},
+      "total-results": 1475386,
+      "items": [
+       {
+        "DOI": "10.5555/9t7r5f3d1h9j2k4m6p8n0",
+        "title": [
+         "Relationship Test"
+        ],
+        "abstract": "<jats:p xml:lang=\"fr\">Meilleures pratiques agiles, leadership éclairé impact collectif impact investir dans les familles. Et égalité des chances vibrante, la, narration les métadonnées de synergie sont un défi sans précédent pour B-corp. Entreprise la philanthropie cultive l’impact et la situation actuelle; livre blanc en collaboration consommation entrepreneur des villes collaboratives inclusives. Parse empower mouvements de communautés ciblés; radical; résultats de problèmes d'entreprise sociale la philanthropie du big data.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           2026,
+           6,
+           7
+          ]
+         ]
+        },
+        "is-referenced-by-count": 0
+       },
+       {
+        "DOI": "10.1038/s41598-020-70200-0",
+        "title": [
+         "Development of a lateral flow test for bed bug detection"
+        ],
+        "abstract": "<jats:title>Abstract</jats:title><jats:p>Lateral flow strip tests are a cost-effective method for detecting specific proteins in biological samples, which can be performed in the field without specialized expertise. While most recognizable in the pregnancy tests, there are many other applications for lateral flow strip technology. The pest control industry has increasingly emphasized the importance of pest monitoring to reduce unnecessary applications, focus interventions into locations with active pest infestations, and to develop records of pest infestation. Due to their cryptic behavior, the detection of bed bugs often necessitates labor-intensive, time-consuming and invasive visual inspections. A lateral flow strip test for the detection of bed bugs would represent a novel use for a well-established technology, which can enable pest control operators to rapidly confirm the presence or absence of bed bugs in a room. In the current report, we present an effort to develop and calibrate the lateral flow test devices for the detection of a bed bug specific protein. A variety of bed bug residue samples were prepared by varying several parameters: bed bug infestation level (1 bed bug/3 bed bugs), surface type (wood/fabric), feeding status (fed/unfed), and bed bug time-on-surface (1 d/7 d). Using a prototype sensor and test strip, we examined how these variables influenced the detection of the bed bug specific proteins in the sample and to what degree. We discuss how this lateral flow test device can be an effective tool to determine the presence or absence of bed bug proteins on a surface, providing highly credible evidence on bed bug infestations.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           2020,
+           8,
+           7
+          ]
+         ]
+        },
+        "is-referenced-by-count": 4
+       },
+       {
+        "DOI": "10.1002/jsfa.2740380408",
+        "title": [
+         "Wheat‐bug damage in New Zealand wheats. Development of a simple SDS‐sedimentation test for bug damage"
+        ],
+        "abstract": "<jats:title>Abstract</jats:title><jats:p>Lines of three varieties of New Zealand wheat (cv. Aotea, Oroua and Kopara) damaged by wheat‐bug were investigated. Hydrolysis of gluten proteins was shown to be of the endo‐ rather than the exo‐proteolytic type. Electrophoresis revealed that the bug protease had a high specificity for the high molecular weight (HMW) glutenin subunits. An autolytic assay method was developed based on the decrease in sodium dodecyl sulphate (SDS)‐sedimentation volume for bug‐damaged flours when they were incubated in distilled water for 30 min at 37°C. This method was specific for bug damage and exhibited no interference from other grain defects such as heat damage, field sprouting and laboratory germination.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           1987,
+           1
+          ]
+         ]
+        },
+        "is-referenced-by-count": 26
+       },
+       {
+        "DOI": "10.1155/2011/492757",
+        "title": [
+         "Bug Localization in Test-Driven Development"
+        ],
+        "abstract": "<jats:p>Software development teams that use agile methodologies are increasingly adopting the test-driven development practice (TDD). TDD allows to produce software by iterative and incremental work cycle, and with a strict control over the process, favouring an early detection of bugs. However, when applied to large and complex systems, TDD benefits are not so obvious; manually locating and fixing bugs introduced during the iterative development steps is a nontrivial task. In such systems, the propagation chains following the bugs activation can be unacceptably long and intricate, and the size of the code to be analyzed is often too large. In this paper, a bug localization technique specifically tailored to TDD is presented. The technique is embedded in the TDD cycle, and it aims to improve developers' ability to locate bugs as soon as possible. It is implemented in a tool and experimentally evaluated on newly developed Java programs.</jats:p>",
+        "issued": {
+         "date-parts": [
+          [
+           2011,
+           6,
+           15
+          ]
+         ]
+        },
+        "is-referenced-by-count": 5
+       }
+      ],
+      "items-per-page": 4,
+      "query": {
+       "start-index": 0,
+       "search-terms": null
+      }
+     }
+    },
+    "status": 200
+   }
+  },
+  {
+   "id": "search-preprints",
+   "kind": "http",
+   "startMs": 13723,
+   "endMs": 14141,
+   "output": {
+    "body": "<?xml version='1.0' encoding='UTF-8'?>\n<feed xmlns:opensearch=\"http://a9.com/-/spec/opensearch/1.1/\" xmlns:arxiv=\"http://arxiv.org/schemas/atom\" xmlns=\"http://www.w3.org/2005/Atom\">\n  <id>https://arxiv.org/api//Mztfh2LH8GV38Ve23MwzkXtXb4</id>\n  <title>arXiv Query: search_query=abs:test AND abs:driven AND abs:development&amp;id_list=&amp;start=0&amp;max_results=3</title>\n  <updated>2026-12-28T21:16:44Z</updated>\n  <link href=\"https://arxiv.org/api/query?search_query=abs:test+AND+(abs:driven+AND+abs:development)&amp;start=0&amp;max_results=3&amp;id_list=\" type=\"application/atom+xml\"/>\n  <opensearch:itemsPerPage>3</opensearch:itemsPerPage>\n  <opensearch:totalResults>3061</opensearch:totalResults>\n  <opensearch:startIndex>0</opensearch:startIndex>\n  <entry>\n    <id>http://arxiv.org/abs/1512.02102v1</id>\n    <title>Proof Driven Development</title>\n    <updated>2015-12-07T16:03:58Z</updated>\n    <link href=\"https://arxiv.org/abs/1512.02102v1\" rel=\"alternate\" type=\"text/html\"/>\n    <link href=\"https://arxiv.org/pdf/1512.02102v1\" rel=\"related\" type=\"application/pdf\" title=\"pdf\"/>\n    <summary>A new workflow for software development (proof-driven development) is presented. An extension of test-driven development, the new workflow utilizes the paradigm of dependently typed programming. The differences in design, complexity and provability of software are discussed, based on the technique used to create the system. Furthermore, the difference in what properties can be expressed in a proof-driven development workflow versus a traditional test-driven development workflow or using test-last development.</summary>\n    <category term=\"cs.SE\" scheme=\"http://arxiv.org/schemas/atom\"/>\n    <published>2015-12-07T16:03:58Z</published>\n    <arxiv:comment>23 pages, 3 figures</arxiv:comment>\n    <arxiv:primary_category term=\"cs.SE\"/>\n    <author>\n      <name>Ben Goodspeed</name>\n    </author>\n  </entry>\n  <entry>\n    <id>http://arxiv.org/abs/0801.4802v1</id>\n    <title>Investigating the Potential of Test-Driven Development for Spreadsheet Engineering</title>\n    <updated>2008-01-31T00:39:38Z</updated>\n    <link href=\"https://arxiv.org/abs/0801.4802v1\" rel=\"alternate\" type=\"text/html\"/>\n    <link href=\"https://arxiv.org/pdf/0801.4802v1\" rel=\"related\" type=\"application/pdf\" title=\"pdf\"/>\n    <summary>  It is widely documented that the absence of a structured approach to spreadsheet engineering is a key factor in the high level of spreadsheet errors. In this paper we propose and investigate the application of Test-Driven Development to the creation of spreadsheets. Test-Driven Development is an emerging development technique in software engineering that has been shown to result in better quality software code. It has also been shown that this code requires less testing and is easier to maintain. Through a pair of case studies we demonstrate that Test-Driven Development can be applied to the development of spreadsheets. We present the detail of these studies preceded by a clear explanation of the technique and its application to spreadsheet engineering. A supporting tool under development by the authors is also documented along with proposed research to determine the effectiveness of the methodology and the associated tool.</summary>\n    <category term=\"cs.SE\" scheme=\"http://arxiv.org/schemas/atom\"/>\n    <published>2008-01-31T00:39:38Z</published>\n    <arxiv:comment>11 pages, 5 colour figures, 2 case studies</arxiv:comment>\n    <arxiv:primary_category term=\"cs.SE\"/>\n    <arxiv:journal_ref>Proc. European Spreadsheet Risks Int. Grp. (EuSpRIG) 2006 95-105 ISBN:1-905617-08-9</arxiv:journal_ref>\n    <author>\n      <name>Alan Rust</name>\n    </author>\n    <author>\n      <name>Brian Bishop</name>\n    </author>\n    <author>\n      <name>Kevin McDaid</name>\n    </author>\n  </entry>\n  <entry>\n    <id>http://arxiv.org/abs/1508.04635v2</id>\n    <title>Unit Testing, Model Validation, and Biological Simulation</title>\n    <updated>2017-03-05T16:09:35Z</updated>\n    <link href=\"https://arxiv.org/abs/1508.04635v2\" rel=\"alternate\" type=\"text/html\"/>\n    <link href=\"https://arxiv.org/pdf/1508.04635v2\" rel=\"related\" type=\"application/pdf\" title=\"pdf\"/>\n    <summary>The growth of the software industry has gone hand in hand with the development of tools and cultural practices for ensuring the reliability of complex pieces of software. These tools and practices are now acknowledged to be essential to the management of modern software. As computational models and methods have become increasingly common in the biological sciences, it is important to examine how these practices can accelerate biological software development and improve research quality. In this article, we give a focused case study of our experience with the practices of unit testing and test-driven development in OpenWorm, an open-science project aimed at modeling Caenorhabditis elegans. We identify and discuss the challenges of incorporating test-driven development into a heterogeneous, data-driven project, as well as the role of model validation tests, a category of tests unique to software which expresses scientific models.</summary>\n    <category term=\"q-bio.QM\" scheme=\"http://arxiv.org/schemas/atom\"/>\n    <category term=\"cs.SE\" scheme=\"http://arxiv.org/schemas/atom\"/>\n    <published>2015-08-19T13:18:43Z</published>\n    <arxiv:comment>13 pages, 8 figures</arxiv:comment>\n    <arxiv:primary_category term=\"q-bio.QM\"/>\n    <arxiv:journal_ref>F1000Research 2016, 5:1946</arxiv:journal_ref>\n    <author>\n      <name>Gopal P. Sarma</name>\n    </author>\n    <author>\n      <name>Travis W. Jacobs</name>\n    </author>\n    <author>\n      <name>Mark D. Watts</name>\n    </author>\n    <author>\n      <name>Vahid Ghayoomi</name>\n    </author>\n    <author>\n      <name>Richard C. Gerkin</name>\n    </author>\n    <author>\n      <name>Stephen D. Larson</name>\n    </author>\n    <arxiv:doi>10.12688/f1000research.9315.1</arxiv:doi>\n    <link rel=\"related\" href=\"https://doi.org/10.12688/f1000research.9315.1\" title=\"doi\"/>\n  </entry>\n</feed>\n",
+    "status": 200
+   }
+  },
+  {
+   "id": "synthesize",
+   "kind": "ai",
+   "startMs": 17570,
+   "endMs": 59797,
+   "output": {
+    "findings": [
+     {
+      "evidence": "Software development teams that use agile methodologies are increasingly adopting the test-driven development practice (TDD). TDD allows to produce software by iterative and incremental work cycle, and with a strict control over the process, favouring an early detection of bugs.",
+      "finding": "TDD allows for early detection of bugs in software development.",
+      "side": "yes",
+      "source": "10.1155/2011/492757",
+      "title": "Bug Localization in Test-Driven Development",
+      "year": 2011
+     },
+     {
+      "evidence": "The results indicate that organizations combining TDD and BDD achieve lower production defect rates and improved requirement traceability compared to organizations that adopt either practice alone.",
+      "finding": "Combining TDD and BDD leads to lower production defect rates.",
+      "side": "yes",
+      "source": "10.18535/ijsrm/v10i2.ec03",
+      "title": "Test-Driven Development and Behaviour-Driven Development: An Integrated Framework for Enterprise Software Quality Assurance",
+      "year": 2022
+     },
+     {
+      "evidence": "However, when applied to large and complex systems, TDD benefits are not so obvious; manually locating and fixing bugs introduced during the iterative development steps is a nontrivial task.",
+      "finding": "TDD may not be effective in large and complex systems for bug detection.",
+      "side": "no",
+      "source": "10.1155/2011/492757",
+      "title": "Bug Localization in Test-Driven Development",
+      "year": 2011
+     }
+    ],
+    "gaps": [
+     "The papers do not provide a comprehensive comparison of TDD with other software development methodologies in terms of bug reduction.",
+     "There is no paper that directly compares the number of bugs in software developed with TDD versus software developed with other methodologies.",
+     "The papers do not address the long-term effects of TDD on software quality and bug reduction.",
+     "The papers do not provide data on the impact of TDD on the number of bugs in software developed by different teams or organizations."
+    ]
+   }
+  },
+  {
+   "id": "review",
+   "kind": "ai",
+   "startMs": 59797,
+   "endMs": 99968,
+   "output": {
+    "checked": [
+     {
+      "problem": "The finding claims TDD allows for early detection of bugs, but the abstract does not explicitly state this; it discusses the benefits of TDD in early bug detection but also mentions limitations in large systems.",
+      "result": "correct",
+      "sentence": "TDD allows for early detection of bugs in software development.",
+      "source": "10.1155/2011/492757",
+      "title": "Bug Localization in Test-Driven Development",
+      "year": 2011
+     },
+     {
+      "problem": "The finding claims combining TDD and BDD leads to lower production defect rates, but the abstract does not provide direct evidence for this claim; it states the results indicate this, but the evidence is not explicitly stated in the abstract.",
+      "result": "correct",
+      "sentence": "Combining TDD and BDD leads to lower production defect rates.",
+      "source": "10.18535/ijsrm/v10i2.ec03",
+      "title": "Test-Driven Development and Behaviour-Driven Development: An Integrated Framework for Enterprise Software Quality Assurance",
+      "year": 2022
+     },
+     {
+      "problem": "The finding claims TDD may not be effective in large and complex systems for bug detection, but the abstract does not explicitly state this; it discusses the limitations of TDD in large systems but does not directly claim that it is ineffective.",
+      "result": "correct",
+      "sentence": "TDD may not be effective in large and complex systems for bug detection.",
+      "source": "10.1155/2011/492757",
+      "title": "Bug Localization in Test-Driven Development",
+      "year": 2011
+     }
+    ],
+    "evidence": "mixed",
+    "gaps": [
+     "The papers do not provide a comprehensive comparison of TDD with other software development methodologies in terms of bug reduction.",
+     "There is no paper that directly compares the number of bugs in software developed with TDD versus software developed with other methodologies.",
+     "The papers do not address the long-term effects of TDD on software quality and bug reduction.",
+     "The papers do not provide data on the impact of TDD on the number of bugs in software developed by different teams or organizations."
+    ]
+   }
+  },
+  {
+   "id": "write-report",
+   "kind": "ai",
+   "startMs": 99968,
+   "endMs": 141744,
+   "output": {
+    "report": "Test-driven development (TDD) may lead to fewer bugs, with evidence suggesting it allows for early detection of bugs and can lower production defect rates when combined with behaviour-driven development (BDD). However, the effectiveness of TDD is limited in large and complex systems. The papers do not provide a comprehensive comparison of TDD with other methodologies, nor do they address long-term effects or compare bug counts directly.\n\n1. TDD allows for early detection of bugs in software development. [10.1155/2011/492757]\n2. Combining TDD and BDD leads to lower production defect rates. [10.18535/ijsrm/v10i2.ec03]\n3. TDD may not be effective in large and complex systems for bug detection. [10.1155/2011/492757]\n\nThe papers do not provide a comprehensive comparison of TDD with other software development methodologies in terms of bug reduction. There is no paper that directly compares the number of bugs in software developed with TDD versus software developed with other methodologies. The papers do not address the long-term effects of TDD on software quality and bug reduction. The papers do not provide data on the impact of TDD on the number of bugs in software developed by different teams or organizations.\n\n[1] Bug Localization in Test-Driven Development (2011). https://doi.org/10.1155/2011/492757\n[2] Test-Driven Development and Behaviour-Driven Development: An Integrated Framework for Enterprise Software Quality Assurance (2022). https://doi.org/10.18535/ijsrm/v10i2.ec03"
+   }
+  }
+ ]
+}
