@@ -114,7 +114,7 @@
       order: 1;
 
       & ul {
-        grid-template-rows: repeat(5, 1fr);
+        grid-template-rows: repeat(6, 1fr);
       }
     }
 
