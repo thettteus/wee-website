@@ -11,12 +11,8 @@ This is the real wee web app, built from its own source, running in a visitor's 
 | `shim.js` | Takes the place of the server inside the page. |
 | `build.sh` | Builds the app with the shim and the recordings into a folder. |
 | `walk.mjs` | Walks the finished demo in a browser as a visitor would, and stops on what is wrong. It takes a minute. |
-| `wee.patch` | A review and an output that show the file as it reads, a notification list without the reviews you answered, and drafted steps that keep your local model. |
-| `wee-ask-once.patch` | "Don't ask again" in a review, and "Ask again" in the settings of the step. Its decision, ADR 0027, is only proposed. |
-| `wee-fit-window.patch` | The canvas puts a workflow in the fewest rows with which the window shows it whole. A review keeps its buttons on the screen, also in a short window and on a phone. A run that could not start says why where its dialog opens. |
-| `wee-run-bar.patch` | Run activity is one line that says how the run goes, and opens only when a person opens it. A review stands beside the canvas, in the place of the settings of a step, and waits there or on its card. On a low phone there is still room to read the file. A notice is only for what is not on the screen. A step that a cancel stopped reads as cancelled. |
 
-The four patches are what was changed in wee so that the demo shows nothing the app does not have. wee's `main` has had that work since 25 December 2026 (`44a28ff`), parts of it written again, so a checkout of it needs no patch. Delete them once the demo is built from there.
+The demo that is here was built on 28 December 2026 from wee's branch `m2.26-real-templates`, before its four templates were on `main`.
 
 ## How to rebuild
 
@@ -71,10 +67,11 @@ Whatever has no recording is refused with a short message that says so: other in
 
 ## What the build changes in the app
 
-Nothing in what it does or how it looks. What the demo needed to look right was changed in wee itself, in the patches above. The build adds only what a page around the app needs, and never touches the checkout:
+Nothing in what it does or how it looks. The build adds only what a page around the app needs, and never touches the checkout:
 
 * The app starts after the shim has loaded the recordings. If the lines this replaces are not in the source exactly once, the build stops and names them.
 * The button that the guide talks about gets a ring, and the buttons of a review a little more room for it.
+* A workflow that is taller than the frame opens with the app's own "Show every step".
 * The panel under the canvas does not scroll until it is enlarged, and a list that reaches its end lets the page go on.
 
 ## Known limits
