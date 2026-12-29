@@ -25,14 +25,32 @@
     display: flex;
   }
 
-  & nav a {
-    padding: 14px 13px;
+  & nav :is(a, button) {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    height: 40px;
+    padding: 0 13px;
+    border-radius: 20px;
     color: var(--color-text-muted);
-    transition: color 140ms ease;
+    transition:
+      color 200ms ease,
+      background-color 200ms ease;
   }
 
-  & nav a:is(:hover, [aria-current]) {
+  & nav svg {
+    width: 14px;
+    transition: rotate 260ms var(--ease);
+  }
+
+  & nav :is(a, button):hover,
+  & :is([aria-current], [data-here='true']) {
     color: var(--color-text);
+  }
+
+  /* Where the page is, in the bar and in what opens from it. */
+  & :is([aria-current], [data-here='true']) {
+    background-color: color-mix(in srgb, var(--color-text) 8%, transparent);
   }
 }
 
@@ -103,17 +121,14 @@
 }
 
 .code {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
 
   & svg {
-    width: 17px;
+    width: 18px;
   }
-}
-
-.code {
-  padding: 13px 12px;
 }
 
 /* The first screen's button, as low as the bar needs it. */
@@ -125,8 +140,63 @@
   font-size: 15px;
 }
 
+/* It opens under the bar, on the bar's own lines. */
+.panel:popover-open {
+  position: fixed;
+  inset: calc(var(--bar) + 2px) calc(var(--side) - var(--out)) auto;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  width: auto;
+  padding: var(--nest);
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sheet);
+  color: var(--color-text);
+
+  & a {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 18px var(--in);
+    border-radius: 16px;
+    transition: background-color 140ms ease;
+  }
+
+  & a:hover {
+    background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+  }
+
+  & svg {
+    width: 20px;
+    margin-bottom: 22px;
+  }
+
+  & b {
+    font: 500 17px/1.3 var(--display);
+    letter-spacing: -0.015em;
+  }
+
+  & small {
+    color: var(--color-text-muted);
+    font: 400 14px/1.4 var(--text);
+    text-wrap: balance;
+  }
+}
+
+/* An attribute, because an id here would get another name. */
+.bar:has([id='product']:popover-open) [popovertarget='product'],
+.bar:has([id='docs']:popover-open) [popovertarget='docs'] {
+  color: var(--color-text);
+
+  & svg {
+    rotate: 180deg;
+  }
+}
+
 .more,
-.menu:not(:popover-open) {
+.menu {
   display: none;
 }
 
@@ -135,7 +205,8 @@
     grid-template-columns: 1fr auto;
 
     & nav,
-    & .code {
+    & .code,
+    & .panel {
       display: none;
     }
   }
@@ -144,10 +215,12 @@
     display: grid;
   }
 
-  .menu {
+  .menu:popover-open {
+    display: block;
     position: fixed;
     inset: calc(var(--bar) + 2px) 8px auto;
     width: auto;
+    max-height: calc(100svh - var(--bar) - 12px);
     padding: 10px 0;
     border: 1px solid var(--color-border);
     border-radius: 22px;
@@ -159,9 +232,15 @@
       display: flex;
       gap: 10px;
       align-items: center;
-      padding: 14px var(--out);
-      font: 500 20px/1.2 var(--display);
+      padding: 9px var(--out);
+      font: 500 18px/1.2 var(--display);
       letter-spacing: -0.015em;
+    }
+
+    & p {
+      padding: 10px var(--out) 6px;
+      color: var(--color-text-muted);
+      font: 500 14px/1 var(--text);
     }
 
     & svg {

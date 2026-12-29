@@ -2,20 +2,45 @@
 
 import { useEffect, useState } from 'react'
 import { REPOSITORY } from '@/lib/repository'
-import { Icon, Logo } from './Icon'
+import { Icon, Logo, type IconName } from './Icon'
 import s from './Shell.module.css'
 
-const places = [
-  ['examples', 'Examples'],
-  ['developers', 'Developers'],
-  ['control', 'Control'],
-  ['local', 'Local models'],
-  ['next', 'Roadmap'],
-]
+type Place = [to: string, name: string, about: string, icon: IconName]
 
-const docs = `${REPOSITORY}/blob/main/docs/overview.md`
 /** A part of the page, also from the page for a wrong address. On the page itself it only scrolls. */
 const part = (id: string) => `/#${id}`
+const file = (path: string) => `${REPOSITORY}/blob/main/${path}`
+
+/** What opens from the bar, each with its own panel. */
+const groups: { id: string; name: string; places: Place[] }[] = [
+  {
+    id: 'product',
+    name: 'Product',
+    places: [
+      [part('demo'), 'Demo', 'Watch a run, and approve it', 'ai'],
+      [part('examples'), 'Examples', 'What came out of real runs', 'files'],
+      [part('developers'), 'Three ways to build', 'Say it, draw it or write it', 'tool'],
+      [part('control'), 'Control', 'Limits, retries and approvals', 'check'],
+      [part('local'), 'Local models', 'On a laptop, at $0', 'terminal'],
+    ],
+  },
+  {
+    id: 'docs',
+    name: 'Docs',
+    places: [
+      [file('docs/overview.md'), 'Overview', 'Start here', 'docs'],
+      [file('docs/cli-reference.md'), 'Command line', 'Every command of wee', 'terminal'],
+      [file('docs/sdk-reference.md'), 'Library for Go', 'Workflows in your program', 'files'],
+      [file('docs/self-hosted.md'), 'Docker', 'Run it in a container', 'http'],
+      [file('CHANGELOG.md'), 'Changelog', 'What changed, by version', 'again'],
+    ],
+  },
+]
+
+const links = [
+  [part('next'), 'Roadmap'],
+  [part('questions'), 'Questions'],
+]
 
 let switched: ReturnType<typeof setTimeout>
 
@@ -36,21 +61,28 @@ function switchTheme() {
 
 export function Shell() {
   const [here, setHere] = useState('')
+  const mark = (to: string) => (to === here ? 'location' : undefined)
 
   useEffect(() => {
     const watch = new IntersectionObserver(
       (entries) => {
-        for (const { target, isIntersecting } of entries) setHere((here) => (isIntersecting ? target.id : here === target.id ? '' : here))
+        for (const { target, isIntersecting } of entries) {
+          const to = part(target.id)
+          setHere((here) => (isIntersecting ? to : here === to ? '' : here))
+        }
       },
       { rootMargin: '-50% 0px -50% 0px' },
     )
     // None of them is on the page for a wrong address.
-    document.querySelectorAll(places.map(([id]) => `#${id}`).join()).forEach((el) => watch.observe(el))
+    for (const [to] of [...groups[0].places, ...links]) {
+      const el = document.getElementById(to.slice(2))
+      if (el) watch.observe(el)
+    }
     return () => watch.disconnect()
   }, [])
 
-  const links = places.map(([id, name]) => (
-    <a key={id} href={part(id)} aria-current={here === id ? 'location' : undefined}>
+  const rest = links.map(([to, name]) => (
+    <a key={to} href={to} aria-current={mark(to)}>
       {name}
     </a>
   ))
@@ -61,18 +93,22 @@ export function Shell() {
         <Logo />
         wee <span>(workflow execution engine)</span>
       </a>
-      <nav aria-label="On this page">{links}</nav>
+      <nav aria-label="Main">
+        {groups.map(({ id, name, places }) => (
+          <button key={id} type="button" popoverTarget={id} data-here={places.some(([to]) => to === here)}>
+            {name}
+            <Icon name="down" />
+          </button>
+        ))}
+        {rest}
+      </nav>
       <div className={s.side}>
         <button type="button" className={s.theme} aria-label="Switch theme" onClick={switchTheme}>
           <Icon name="moon" />
           <Icon name="sun" />
         </button>
-        <a className={s.code} href={docs}>
-          Docs
-        </a>
-        <a className={s.code} href={REPOSITORY}>
+        <a className={s.code} href={REPOSITORY} aria-label="GitHub">
           <Icon name="github" />
-          GitHub
         </a>
         <a className={`button ${s.get}`} data-kind="main" href={part('get')}>
           <Icon name="download" />
@@ -82,14 +118,29 @@ export function Shell() {
           <Icon name="menu" />
         </button>
       </div>
-      <div
-        className={s.menu}
-        id="menu"
-        popover="auto"
-        onClick={({ currentTarget }) => currentTarget.hidePopover()}
-      >
-        {links}
-        <a href={docs}>Docs</a>
+      {groups.map(({ id, places }) => (
+        <div key={id} className={s.panel} id={id} popover="auto" onClick={({ currentTarget }) => currentTarget.hidePopover()}>
+          {places.map(([to, name, about, icon]) => (
+            <a key={to} href={to} aria-current={mark(to)}>
+              <Icon name={icon} />
+              <b>{name}</b>
+              <small>{about}</small>
+            </a>
+          ))}
+        </div>
+      ))}
+      <div className={s.menu} id="menu" popover="auto" onClick={({ currentTarget }) => currentTarget.hidePopover()}>
+        {groups.map(({ id, name, places }) => (
+          <div key={id} role="group" aria-label={name}>
+            <p>{name}</p>
+            {places.map(([to, name]) => (
+              <a key={to} href={to} aria-current={mark(to)}>
+                {name}
+              </a>
+            ))}
+            {id === 'product' && rest}
+          </div>
+        ))}
         <a href={REPOSITORY}>
           <Icon name="github" />
           GitHub
