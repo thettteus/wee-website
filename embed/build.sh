@@ -81,6 +81,7 @@ if (left.size) throw new Error(`Not part of the app any more: ${[...left].join('
 JS
 rm -rf "$out/.cache"
 cp "$demo/shim.js" "$out/shim.js"
+cp "$demo/../app/icon.svg" "$out/favicon.svg" # the mark of the site
 cp "$fixtures" "$out/fixtures.json"
 
 echo "Built in $out"

@@ -24,10 +24,10 @@ The four patches are what was changed in wee so that the demo shows nothing the 
 node embed/draft.mjs <server url> draft.json --save
 node embed/capture.mjs <server url> fixtures.json draft.json [ids of runs to leave out ...]
 embed/build.sh <wee checkout> fixtures.json public/app
-PLAYWRIGHT=<a folder with playwright installed> node embed/walk.mjs public/app <folder for screenshots> pull-request
+PLAYWRIGHT=<a folder with playwright installed> node embed/walk.mjs public/app <folder for screenshots> three-ways
 ```
 
-1. **Record.** On a wee server, run each workflow with its default inputs and with each step's own model. Clear the cache first, because a step answered from the cache cannot be replayed. Record at least one run you approve and one where you ask for changes and then approve. Save the workflow before you run it: a run made on an older version is shown in History and is not played.
+1. **Record.** On a wee server, run each workflow with its default inputs and with each step's own model, or with the model of its run setup. Clear the cache first, because a step answered from the cache cannot be replayed. Where a workflow asks for an approval, record at least one run you approve and one where you ask for changes and then approve. Read what the runs answered: a small model can be wrong, and the demo shows it as it is. Save the workflow before you run it: a run made on an older version is shown in History and is not played.
 2. **Draft.** `--save` puts the drafted workflow in the library. The command says which file its run needs. Run it once in the app and approve what it writes.
 3. **Capture.** The model server must be running too, so that its models are listed. Read what the command prints: the private paths it replaced, any it still found, and what a visitor can do in each workflow. It ends with an error if a workflow has no run to play. `KEEP_OUT="one,another"` leaves out templates with those words, and stops if a word is left anywhere.
 4. **Build.** The checkout needs its dependencies installed. The script writes only in the out dir, and keeps the recordings there too.
@@ -45,7 +45,7 @@ Messages go through `postMessage` and are accepted only from the same origin.
 | --- | --- | --- |
 | to the frame | `{wee: 'hello'}` | the page listens from now on; the answer is `ready`, if the app is |
 | to the frame | `{wee: 'open', id}` | the site wants another workflow |
-| to the frame | `{wee: 'press', what}` | the guide presses a button of the app: `run` or `read`, which opens the saved file |
+| to the frame | `{wee: 'press', what, step}` | the guide presses a button of the app: `run` or `read`, which opens the saved file, or what the last step wrote if the run saved none. With `step`, it opens what that one wrote |
 | from the frame | `{wee: 'ready'}` | the first step is visible |
 | from the frame | `{wee: 'taken'}` | the visitor presses something in the app |
 | from the frame | `{wee: 'dialog', open}` | a dialog of the app opens or closes |
